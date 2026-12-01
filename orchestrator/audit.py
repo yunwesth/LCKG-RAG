@@ -48,12 +48,18 @@ def render_audit(state: State) -> str:
         f"status: {state.status.value if state.status else 'unknown'}",
         f"model: {state.model_name or 'unknown'}",
         f"steps: {steps or 'not recorded (the run did not finish)'}",
-        f"understood: {u.model_dump_json() if u else 'none'}",
         f"target: {target}",
         f"jurisdiction: {state.jurisdiction or 'none'}",
         f"verify: {state.verify_reason or 'not run'}",
     ]
     parts = [f"<details>\n{SUMMARY}", "**Run**", _fence("\n".join(summary))]
+    if state.understand_prompt:
+        asked = "\n\n".join(f"--- {m['role']} ---\n{m['content']}" for m in state.understand_prompt)
+        parts += ["**Understand: prompt sent to the model**", _fence(asked)]
+    if state.understand_raw is not None:
+        parts += ["**Understand: JSON the model returned (sent on to Resolve after parsing)**", _fence(state.understand_raw)]
+    if u:
+        parts += ["**Understand: parsed request handed to Resolve**", _fence(u.model_dump_json(indent=2))]
     if state.evidence:
         parts += ["**Evidence**", _fence(_evidence_lines(state))]
     if state.prompt:

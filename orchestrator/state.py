@@ -51,6 +51,8 @@ class State(BaseModel):
     prompt: list[dict[str, str]] = Field(default_factory=list)  # the augmented prompt sent to the model
     verify_reason: str | None = None  # which check decided the outcome
     steps: list[dict[str, str | int]] = Field(default_factory=list)  # node name and duration
+    understand_prompt: list[dict[str, str]] = Field(default_factory=list)  # what Understand sent to the model
+    understand_raw: str | None = None  # the model's JSON text exactly as returned, before parsing
     model_name: str | None = None
     status: Status | None = None
     reply: str | None = None

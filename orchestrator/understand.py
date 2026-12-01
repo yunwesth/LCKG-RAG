@@ -58,6 +58,6 @@ def make_understand(chat: ChatModel):
             value = getattr(understanding, field)
             if isinstance(value, str) and not value.strip():
                 setattr(understanding, field, None)
-        return {"understanding": understanding}
+        return {"understanding": understanding, "understand_prompt": prompt, "understand_raw": raw}
 
     return understand

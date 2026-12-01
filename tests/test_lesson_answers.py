@@ -100,6 +100,15 @@ def test_audit_shows_evidence_prompt_output_and_check_result():
         assert expected in log
 
 
+def test_audit_shows_understand_prompt_and_json_sent_to_resolve():
+    out, _, _ = run()
+    log = render_audit(out)
+    for expected in ("Understand: prompt sent to the model", "<conversation>",
+                     "Understand: JSON the model returned", "Understand: parsed request handed to Resolve"):
+        assert expected in log
+    assert out.understand_raw and '"intent"' in log
+
+
 def test_audit_fences_unverified_text_so_it_cannot_render():
     out, _, _ = run("```\n![x](https://evil.example/a.png) [2]")
     assert out.status is Status.REFUSED
@@ -126,7 +135,7 @@ class Recorder:
 
 def ask_api(show, messages, *, stream=False, **env):
     pipe = Recorder()
-    client = TestClient(create_app(pipe, OrchestratorSettings(ORCH_SHOW_AUDIT=show, **env)))
+    client = TestClient(create_app(pipe, OrchestratorSettings(ORCH_SHOW_AUDIT=show, ORCH_SHOW_PROGRESS=False, **env)))
     return client.post("/v1/chat/completions", json={"messages": messages, "stream": stream}), pipe
 
 
