@@ -26,8 +26,8 @@ class FakePipeline:
 
 
 def cfg(**env):
-    # a developer's local .env may turn the audit log on; tests must not depend on it
-    return OrchestratorSettings(**{"ORCH_SHOW_AUDIT": False, **env})
+    # a developer's local .env may turn the audit log or progress lines on; tests must not depend on it
+    return OrchestratorSettings(**{"ORCH_SHOW_AUDIT": False, "ORCH_SHOW_PROGRESS": False, **env})
 
 
 def make(pipeline=None, **env):

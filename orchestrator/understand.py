@@ -24,7 +24,9 @@ SCHEMA: dict[str, Any] = {
 SYSTEM = """You turn a teacher's conversation into a JSON request for a curriculum knowledge graph.
 Fields:
 - intent: "prerequisites" if they ask what must be learned before something, or where a student is weak
-  in relation to a topic; "lookup" if they only ask what a standard or lesson is; otherwise "unsupported".
+  in relation to a topic; "lookup" if they only ask what a standard or lesson is; "chat" for small talk only
+  (a greeting, thanks, "who are you?", "what can you do?"); anything else, such as a poem, the weather or a
+  translation, is "unsupported".
 - concept: the math topic in a few English words (translate if needed), or null.
 - code: a standards statement code such as 8.EE.C.8 or HSS-ID.C.7 exactly as written, or null.
 - jurisdiction: a US state name or "Multi-State" ONLY if the user wrote it anywhere in the conversation, else null. Never guess.

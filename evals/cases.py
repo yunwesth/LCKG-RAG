@@ -6,14 +6,14 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-Kind = Literal["prerequisites", "followup", "clarify", "concept", "lesson", "lookup", "variant", "not_found", "unsupported"]
+Kind = Literal["prerequisites", "followup", "clarify", "concept", "lesson", "lookup", "variant", "not_found", "unsupported", "chat"]
 
 
 class EvalCase(BaseModel):
     id: str
     kind: Kind
     messages: list[dict[str, str]] = Field(min_length=1)
-    expect_status: str                                    # answered | clarify | not_found | unsupported
+    expect_status: str                                    # answered | clarify | not_found | unsupported | chat
     target_id: str | None = None                          # node the first citation must be
     near_ids: list[str] = Field(default_factory=list)     # direct prerequisites; the answer should cite them
     allowed_ids: list[str] = Field(default_factory=list)  # target plus every node the answer may cite

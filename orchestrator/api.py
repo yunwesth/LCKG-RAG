@@ -9,12 +9,13 @@ from __future__ import annotations
 
 import asyncio
 import hmac
+import inspect
 import json
 import logging
 import threading
 import time
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from typing import Any, Protocol
 
 from fastapi import FastAPI, Request
@@ -24,6 +25,7 @@ from pydantic import BaseModel, Field
 
 from common.settings import OrchestratorSettings, orchestrator_settings
 from orchestrator.audit import render_audit, strip_audit
+from orchestrator.progress import strip_reasoning
 from orchestrator.state import State
 
 MODEL_NAME = "lcrag"
@@ -35,7 +37,7 @@ logger = logging.getLogger("lcrag.api")
 
 
 class Runner(Protocol):
-    def run(self, msgs: list[dict[str, str]]) -> State: ...
+    def run(self, msgs: list[dict[str, str]], on_progress: Callable[[str], None] | None = None) -> State: ...
 
 
 class ApiFailure(Exception):
@@ -93,9 +95,19 @@ _RESPONSES: dict[int | str, dict[str, Any]] = {
 }
 
 
+def _reports_progress(pipeline: Runner) -> bool:
+    """True when `pipeline.run` accepts `on_progress`; an older runner just shows no progress lines."""
+    try:
+        params = inspect.signature(pipeline.run).parameters.values()
+    except (TypeError, ValueError):
+        return False
+    return any(p.name == "on_progress" or p.kind is inspect.Parameter.VAR_KEYWORD for p in params)
+
+
 def create_app(pipeline: Runner, settings: OrchestratorSettings | None = None) -> FastAPI:
     cfg = settings or orchestrator_settings()
     gate = threading.BoundedSemaphore(cfg.max_concurrent)
+    show_progress = cfg.show_progress and _reports_progress(pipeline)
     app = FastAPI(title="LCKG RAG orchestrator")
 
     @app.exception_handler(ApiFailure)
@@ -118,7 +130,7 @@ def create_app(pipeline: Runner, settings: OrchestratorSettings | None = None) -
     def prepare(req: ChatRequest) -> list[dict[str, str]]:
         if len(req.messages) > cfg.max_messages:
             raise ApiFailure(413, f"too many messages (limit {cfg.max_messages})", "too_many_messages")
-        msgs = [{"role": m.role, "content": strip_audit(m.text()) if m.role == "assistant" else m.text()}
+        msgs = [{"role": m.role, "content": strip_reasoning(strip_audit(m.text())) if m.role == "assistant" else m.text()}
                 for m in req.messages]
         if sum(len(m["content"]) for m in msgs) > cfg.max_chars:
             raise ApiFailure(413, f"conversation too long (limit {cfg.max_chars} characters)", "context_too_long")
@@ -126,12 +138,13 @@ def create_app(pipeline: Runner, settings: OrchestratorSettings | None = None) -
             raise ApiFailure(422, "a non-empty user message is required", "empty_user_message")
         return msgs
 
-    def execute(msgs: list[dict[str, str]]) -> State:
+    def execute(msgs: list[dict[str, str]], on_progress: Callable[[str], None] | None = None) -> State:
         """Runs in a worker thread. At most `max_concurrent` pipelines run at once (they share one model)."""
         if not gate.acquire(timeout=cfg.queue_wait_s):
             raise ApiFailure(429, "the server is busy, try again shortly", "server_busy", {"Retry-After": "10"})
         try:
-            return pipeline.run(msgs)
+            # runners that do not report progress keep the plain one-argument call
+            return pipeline.run(msgs) if on_progress is None else pipeline.run(msgs, on_progress)
         except Exception as exc:  # noqa: BLE001 - API boundary: any crash becomes a generic 500
             logger.error("pipeline crashed: %s", type(exc).__name__)
             raise ApiFailure(500, "internal error", "internal_error") from None
@@ -144,13 +157,31 @@ def create_app(pipeline: Runner, settings: OrchestratorSettings | None = None) -
     async def live_stream(cid: str, msgs: list[dict[str, str]], include_usage: bool) -> AsyncIterator[str]:
         """Starts at once and sends keepalive comments while the pipeline works, so proxies keep the connection."""
         yield _chunk(cid, {"role": "assistant"})
-        task = asyncio.ensure_future(asyncio.to_thread(execute, msgs))
+        # Progress lines travel from the worker thread to this loop through a queue; they go out as reasoning text
+        # (shown as a collapsible "thinking" block by the chat UI), never as answer content.
+        lines: asyncio.Queue[str] = asyncio.Queue()
+        loop = asyncio.get_running_loop()
+        report = (lambda line: loop.call_soon_threadsafe(lines.put_nowait, line)) if show_progress else None
+        task = asyncio.ensure_future(asyncio.to_thread(execute, msgs, report))
+        getter: asyncio.Future[str] | None = None  # the pending queue read, cancelled on exit so none is left behind
         try:
             while True:
-                done, _ = await asyncio.wait({task}, timeout=cfg.keepalive_s)
-                if done:
+                # wait for whichever comes first: a new progress line, the finished pipeline, or the keepalive timeout
+                getter = asyncio.ensure_future(lines.get())
+                done, _ = await asyncio.wait({task, getter}, timeout=cfg.keepalive_s, return_when=asyncio.FIRST_COMPLETED)
+                # a progress line arrived: forward it as reasoning text and wait again
+                if getter in done:
+                    yield _chunk(cid, {"reasoning_content": getter.result() + "\n"})
+                    continue
+                # no line this round: drop the unused getter (cancelling a pending get() loses nothing)
+                getter.cancel()
+                # the pipeline finished: leave the loop and send the answer; otherwise this was a timeout, so keep the connection alive
+                if task in done:
                     break
                 yield ": keepalive\n\n"
+            # progress lines that landed in the same instant the pipeline finished still go out before the answer
+            while not lines.empty():
+                yield _chunk(cid, {"reasoning_content": lines.get_nowait() + "\n"})
             try:
                 state: State | None = task.result()
                 reply = reply_text(state)
@@ -163,6 +194,8 @@ def create_app(pipeline: Runner, settings: OrchestratorSettings | None = None) -
                 yield _usage_chunk(cid)
             yield "data: [DONE]\n\n"
         finally:
+            if getter is not None and not getter.done():
+                getter.cancel()
             if not task.done():
                 task.cancel()  # the worker thread cannot be stopped, but its own timeouts end it
 

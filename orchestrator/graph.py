@@ -12,11 +12,12 @@ from langgraph.graph import END, START, StateGraph
 from common.errors import KGUnavailable, LLMUnavailable
 from common.protocols import ChatModel, Tracer
 from common.tracing import NoopTracer
-from orchestrator import messages
+from orchestrator import messages, progress
+from orchestrator.chat import make_chat
 from orchestrator.ports import KnowledgeTools
 from orchestrator.resolve import make_resolve
 from orchestrator.retrieve import make_retrieve
-from orchestrator.state import State, Status
+from orchestrator.state import Intent, State, Status
 from orchestrator.synthesize import make_synthesize
 from orchestrator.tracing import TracedChat, TracedTools, traced_node
 from orchestrator.understand import make_understand
@@ -36,6 +37,12 @@ def _timed(name: str, fn: Callable[[State], dict]) -> Callable[[State], dict]:
     return run
 
 
+def _is_small_talk(s: State) -> bool:
+    """Chat only when there is nothing to look up: "Hi! What comes before 8.EE.C.8?" must still reach the graph."""
+    u = s.understanding
+    return u is not None and u.intent is Intent.CHAT and not (u.code or u.concept)
+
+
 def build_graph(chat: ChatModel, tools: KnowledgeTools, tracer: Tracer | None = None):
     tracer = tracer or NoopTracer()
     chat, tools = TracedChat(chat, tracer), TracedTools(tools, tracer)
@@ -46,10 +53,13 @@ def build_graph(chat: ChatModel, tools: KnowledgeTools, tracer: Tracer | None = 
         ("retrieve", make_retrieve(tools)),
         ("synthesize", make_synthesize(chat)),
         ("verify", verify),
+        ("chat", make_chat(chat)),
     ):
         g.add_node(name, _timed(name, traced_node(tracer, name, node)))
     g.add_edge(START, "understand")
-    g.add_edge("understand", "resolve")
+    # small talk skips the knowledge graph; the chat node ends the run with a reply and a guidance note
+    g.add_conditional_edges("understand", lambda s: "chat" if _is_small_talk(s) else "resolve")
+    g.add_edge("chat", END)
     g.add_conditional_edges("resolve", lambda s: "retrieve" if s.target is not None else END)
     g.add_edge("retrieve", "synthesize")
     g.add_edge("synthesize", "verify")
@@ -70,18 +80,34 @@ class Pipeline:
         self._closers, self._checks = list(closers), list(checks)
         self._pool = ThreadPoolExecutor(max_workers=8, thread_name_prefix="lcrag")
 
-    def _invoke(self, msgs: list[dict[str, str]]) -> State:
+    def _invoke(self, msgs: list[dict[str, str]], on_progress: Callable[[str], None] | None = None) -> State:
+        def report(line: str | None) -> None:
+            if on_progress is None or not line:
+                return
+            try:
+                on_progress(line)
+            except Exception as exc:  # noqa: BLE001 - a progress callback must never break the answer
+                logger.error("progress callback failed: %s", type(exc).__name__)
+
         with self._tracer.span("pipeline", kind="span", input={"messages": msgs}) as span:
-            out = State.model_validate(self._graph.invoke(State(messages=msgs, model_name=self._model_name)))
+            # Run the graph node by node; each update is merged into the state, then the progress line for that node is sent
+            out = State(messages=msgs, model_name=self._model_name)
+            report(progress.START)
+            for chunk in self._graph.stream(out, stream_mode="updates"):
+                for node, update in chunk.items():
+                    if isinstance(update, dict):
+                        out = out.model_copy(update=update)
+                        report(progress.after(node, out))
+            out = State.model_validate(out.model_dump())
             span.update(output={"status": out.status.value if out.status else None, "reply": out.reply, "citations": out.citations})
             return out
 
-    def run(self, msgs: list[dict[str, str]]) -> State:
+    def run(self, msgs: list[dict[str, str]], on_progress: Callable[[str], None] | None = None) -> State:
         def refused(text: str) -> State:
             return State(messages=msgs, status=Status.REFUSED, reply=text, model_name=self._model_name)
 
         try:
-            return self._pool.submit(self._invoke, msgs).result(timeout=self._timeout_s)
+            return self._pool.submit(self._invoke, msgs, on_progress).result(timeout=self._timeout_s)
         except FutureTimeout:  # the worker thread ends on its own; the model client has its own timeouts
             return refused(messages.timed_out())
         except (LLMUnavailable, KGUnavailable):

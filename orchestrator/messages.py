@@ -15,6 +15,12 @@ def unsupported() -> str:
     return "I currently support prerequisite questions only (what must be learned first)."
 
 
+def guidance() -> str:
+    """Fixed note after a small-talk reply: what the assistant can actually do."""
+    return ("I can help with prerequisite questions: ask what students should learn before a standard code "
+            "(for example 5.NF.B.5), a math topic or a lesson, and add the state (for example Texas or Multi-State) if you know it.")
+
+
 def no_prerequisites(ref: int, title: str | None = None) -> str:
     what = f"{title} [{ref}]" if title else f"[{ref}]"
     return f"No prerequisites are recorded in the graph for {what}, and no aligned standard has any either."

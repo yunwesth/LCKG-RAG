@@ -66,6 +66,7 @@ class OrchestratorSettings(BaseSettings):
     # Developer aid: append the audit trail (prompt, evidence, raw model text) under each reply. Off by default
     # because it shows the system prompt and unverified model output to whoever is chatting.
     show_audit: bool = Field(False, validation_alias="ORCH_SHOW_AUDIT")
+    show_progress: bool = Field(False, validation_alias="ORCH_SHOW_PROGRESS")  # streamed "Looking up ..." lines while waiting
 
 
 class LangfuseSettings(BaseSettings):

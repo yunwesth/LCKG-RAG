@@ -11,6 +11,7 @@ from kg_tools.tools import LessonContent, NodeSummary
 class Intent(str, Enum):
     PREREQUISITES = "prerequisites"
     LOOKUP = "lookup"
+    CHAT = "chat"                # small talk: greeting, "who are you?", thanks
     UNSUPPORTED = "unsupported"
 
 
@@ -19,6 +20,7 @@ class Status(str, Enum):
     CLARIFY = "clarify"          # we need the user to say which jurisdiction
     NOT_FOUND = "not_found"
     UNSUPPORTED = "unsupported"
+    CHAT = "chat"                # small talk answered with a fixed guidance note
     REFUSED = "refused"          # fail-closed: the answer could not be verified
 
 
@@ -49,10 +51,10 @@ class State(BaseModel):
     appendix: str | None = None       # fixed text built by code, shown after the draft
     # audit trail
     prompt: list[dict[str, str]] = Field(default_factory=list)  # the augmented prompt sent to the model
-    verify_reason: str | None = None  # which check decided the outcome
-    steps: list[dict[str, str | int]] = Field(default_factory=list)  # node name and duration
     understand_prompt: list[dict[str, str]] = Field(default_factory=list)  # what Understand sent to the model
     understand_raw: str | None = None  # the model's JSON text exactly as returned, before parsing
+    verify_reason: str | None = None  # which check decided the outcome
+    steps: list[dict[str, str | int]] = Field(default_factory=list)  # node name and duration
     model_name: str | None = None
     status: Status | None = None
     reply: str | None = None
