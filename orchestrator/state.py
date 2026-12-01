@@ -5,7 +5,7 @@ from enum import Enum
 
 from pydantic import BaseModel, Field
 
-from kg_tools.tools import NodeSummary
+from kg_tools.tools import LessonContent, NodeSummary
 
 
 class Intent(str, Enum):
@@ -33,6 +33,8 @@ class Evidence(BaseModel):
     ref: int                         # the [n] the answer may cite
     node: NodeSummary
     distance: int | None = None      # hops from the target (None for the target itself)
+    aligned: bool = False            # an equivalent standard whose prerequisites stand in for the target's
+    content: LessonContent | None = None  # lesson groupings only: what the grouping teaches
 
 
 class State(BaseModel):
@@ -42,7 +44,14 @@ class State(BaseModel):
     target: NodeSummary | None = None
     evidence: list[Evidence] = Field(default_factory=list)
     truncated: bool = False
-    draft: str | None = None
+    draft: str | None = None          # the model's own text; Verify judges this alone
+    preamble: str | None = None       # fixed text built by code, shown before the draft
+    appendix: str | None = None       # fixed text built by code, shown after the draft
+    # audit trail
+    prompt: list[dict[str, str]] = Field(default_factory=list)  # the augmented prompt sent to the model
+    verify_reason: str | None = None  # which check decided the outcome
+    steps: list[dict[str, str | int]] = Field(default_factory=list)  # node name and duration
+    model_name: str | None = None
     status: Status | None = None
     reply: str | None = None
     citations: list[str] = Field(default_factory=list)  # node ids cited in the verified reply

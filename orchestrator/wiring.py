@@ -13,4 +13,5 @@ def build_pipeline() -> Pipeline:
     llm = OllamaClient(ollama_settings())
     reader = Neo4jReader(neo4j_settings())
     return Pipeline(llm, KGTools(reader, llm), timeout_s=orchestrator_settings().total_timeout_s,
-                    closers=(reader.close, llm.close), checks=(reader.ping,), tracer=build_tracer())
+                    closers=(reader.close, llm.close), checks=(reader.ping,), tracer=build_tracer(),
+                    model_name=ollama_settings().chat_model)

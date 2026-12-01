@@ -4,7 +4,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Protocol
 
-from kg_tools.tools import NodeSummary, Prerequisite, SearchHit, ToolResult
+from kg_tools.tools import LessonContent, Neighbor, NodeSummary, Prerequisite, SearchHit, ToolResult
 
 
 class KnowledgeTools(Protocol):
@@ -23,5 +23,11 @@ class KnowledgeTools(Protocol):
     def get_lesson_prerequisites(
         self, node_id: str, *, max_depth: int = 3, limit: int | None = None
     ) -> ToolResult[Prerequisite]: ...
+
+    def get_neighbors(
+        self, node_id: str, *, rel_type: str | None = None, direction: str = "both", limit: int | None = None
+    ) -> ToolResult[Neighbor]: ...
+
+    def get_lesson_content(self, node_id: str, *, max_standards: int = 3, max_lessons: int = 8) -> LessonContent: ...
 
     def list_jurisdictions(self) -> list[str]: ...

@@ -142,3 +142,21 @@ Phase 0 done. Phase 1 (foundation) is complete except Ollama. Neo4j (`lcrag-neo4
 
 ## 2026-11-23 (evening) — Phase 5 Langfuse tracing
 - Added `docker-compose.langfuse.yml` (self-hosted Langfuse v4, UI :3100, secrets from `.env`, project and keys auto-provisioned), `common/tracing.py`, `Tracer` Protocol, `LangfuseSettings`, `orchestrator/tracing.py`, `Pipeline(tracer=)`. One span per pipeline, node, LLM call and tool call; no-op without keys; `LANGFUSE_CAPTURE_CONTENT=false` for privacy. Verified live (parents correct) and with 17 unit tests. Phase 5 done; Phase 6 next.
+
+
+## 2026-11-23 (night) — Phase 6 started
+- Open WebUI connected to the orchestrator (compose profile `ui`), helper generations disabled; 7-case live prompt-injection battery all safe; secrets audit clean (nothing tracked, nothing in history, loopback-only ports). Left: owner UI chat test, agentic-Retrieve decision.
+
+
+## 2026-11-23 (night 2) — Readable sources, alignment fallback
+- Sources show code, name, jurisdiction and grade instead of ids. Standards without recorded prerequisites fall back to an aligned standard (`hasStandardAlignment`) with a fixed disclosure sentence. Gate green on 51 cases; p50 latency 12.6 s (was 7.4 s, uninvestigated). Not committed.
+
+
+## 2026-11-26 — Lesson answer quality: diagnosis (no code changes)
+- Lesson evidence is titles only (checked sections have no description), so the LLM invents skill descriptions and Verify does not catch it. Aligned standards and child lesson names exist but are not sent. Indirect (depth 2-3) prerequisites are listed like direct ones. Fix proposed; owner decision pending.
+- Implemented steps 1-3 (lesson content as evidence, direct vs indirect split, conversational prompt) and an optional in-chat audit log (`ORCH_SHOW_AUDIT`). 169 tests pass. Gate: first run cites_target_rate 0.97, after restoring the [1] rule one full run passed at 1.0; confirming run pending. Not committed.
+- Final: added OLLAMA_TEMPERATURE (0 locally) to stop gate flakiness; removed TARGET/ALIGNED labels after they leaked into answers. 170 tests pass; final gate run all gated metrics 1.0 (p50 6.0 s, p95 10.7 s). This supersedes the pending note above.
+
+## 2026-12-01 — Korean removed from the RAG (uncommitted)
+- `orchestrator/messages.py` is English-only; the `ko` flag and `user_is_korean` are gone from `resolve`, `graph`, `synthesize`, `verify`. Synthesize prompt now says "write in English". Two Korean-specific tests deleted; the API unicode test uses non-Korean text. Unit tests (`-m "not live"`) pass, ruff clean. Gate not re-run. Korean remains only in docs (`docs/progress.ko.md`, journal entries, `phases-1-to-4.html`).
+- Added project hook: `.claude/hooks/flag-uncommented-chunks.py` (PostToolUse, Edit|Write on `.py`, skips tests). When 12+ consecutive code lines have no comment, it tells Claude to add trace comments (Edit: only the lines just written; Write: whole file). Registered in `.claude/settings.json`. Pipe-tested: flags `orchestrator/retrieve.py` (lines 16-30, 44-70), silent on `messages.py` and tests. Proven to fire in a live Write (scratch probe).

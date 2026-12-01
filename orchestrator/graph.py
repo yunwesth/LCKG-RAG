@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FutureTimeout
@@ -24,15 +25,29 @@ from orchestrator.verify import verify
 logger = logging.getLogger("lcrag.pipeline")
 
 
+def _timed(name: str, fn: Callable[[State], dict]) -> Callable[[State], dict]:
+    """Adds the node's duration to the audit trail."""
+    def run(state: State) -> dict:
+        start = time.perf_counter()
+        update = fn(state)
+        ms = round((time.perf_counter() - start) * 1000)
+        return {**update, "steps": [*state.steps, {"node": name, "ms": ms}]}
+
+    return run
+
+
 def build_graph(chat: ChatModel, tools: KnowledgeTools, tracer: Tracer | None = None):
     tracer = tracer or NoopTracer()
     chat, tools = TracedChat(chat, tracer), TracedTools(tools, tracer)
     g = StateGraph(State)
-    g.add_node("understand", traced_node(tracer, "understand", make_understand(chat)))
-    g.add_node("resolve", traced_node(tracer, "resolve", make_resolve(tools)))
-    g.add_node("retrieve", traced_node(tracer, "retrieve", make_retrieve(tools)))
-    g.add_node("synthesize", traced_node(tracer, "synthesize", make_synthesize(chat)))
-    g.add_node("verify", traced_node(tracer, "verify", verify))
+    for name, node in (
+        ("understand", make_understand(chat)),
+        ("resolve", make_resolve(tools)),
+        ("retrieve", make_retrieve(tools)),
+        ("synthesize", make_synthesize(chat)),
+        ("verify", verify),
+    ):
+        g.add_node(name, _timed(name, traced_node(tracer, name, node)))
     g.add_edge(START, "understand")
     g.add_edge("understand", "resolve")
     g.add_conditional_edges("resolve", lambda s: "retrieve" if s.target is not None else END)
@@ -47,7 +62,8 @@ class Pipeline:
 
     def __init__(self, chat: ChatModel, tools: KnowledgeTools, *, timeout_s: float | None = None,
                  closers: Sequence[Callable[[], object]] = (), checks: Sequence[Callable[[], bool]] = (),
-                 tracer: Tracer | None = None) -> None:
+                 tracer: Tracer | None = None, model_name: str | None = None) -> None:
+        self._model_name = model_name
         self._tracer = tracer or NoopTracer()
         self._graph = build_graph(chat, tools, self._tracer)
         self._timeout_s = timeout_s
@@ -56,25 +72,23 @@ class Pipeline:
 
     def _invoke(self, msgs: list[dict[str, str]]) -> State:
         with self._tracer.span("pipeline", kind="span", input={"messages": msgs}) as span:
-            out = State.model_validate(self._graph.invoke(State(messages=msgs)))
+            out = State.model_validate(self._graph.invoke(State(messages=msgs, model_name=self._model_name)))
             span.update(output={"status": out.status.value if out.status else None, "reply": out.reply, "citations": out.citations})
             return out
 
     def run(self, msgs: list[dict[str, str]]) -> State:
-        ko = messages.user_is_korean(msgs)
-
         def refused(text: str) -> State:
-            return State(messages=msgs, status=Status.REFUSED, reply=text)
+            return State(messages=msgs, status=Status.REFUSED, reply=text, model_name=self._model_name)
 
         try:
             return self._pool.submit(self._invoke, msgs).result(timeout=self._timeout_s)
         except FutureTimeout:  # the worker thread ends on its own; the model client has its own timeouts
-            return refused(messages.timed_out(ko))
+            return refused(messages.timed_out())
         except (LLMUnavailable, KGUnavailable):
-            return refused(messages.unavailable(ko))
+            return refused(messages.unavailable())
         except Exception as exc:  # noqa: BLE001 - fail closed; log the type only  # fail closed on anything unexpected; log the type only (messages may hold prompts)
             logger.error("pipeline failed: %s", type(exc).__name__)
-            return refused(messages.refused(ko))
+            return refused(messages.refused())
 
     def ready(self) -> bool:
         try:

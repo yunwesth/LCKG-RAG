@@ -30,9 +30,8 @@ def _match_jurisdiction(raw: str | None, known: list[str], user_text: str) -> st
 def make_resolve(tools: KnowledgeTools):
     def resolve(state: State) -> dict[str, Any]:
         u = state.understanding
-        ko = messages.user_is_korean(state.messages)
         if u is None or u.intent is Intent.UNSUPPORTED or not (u.code or u.concept):
-            return {"status": Status.UNSUPPORTED, "reply": messages.unsupported(ko)}
+            return {"status": Status.UNSUPPORTED, "reply": messages.unsupported()}
 
         jurisdiction = _match_jurisdiction(u.jurisdiction, tools.list_jurisdictions(), _user_text(state))
         candidates: list[NodeSummary] = []
@@ -46,14 +45,14 @@ def make_resolve(tools: KnowledgeTools):
             candidates = [NodeSummary(**h.model_dump(exclude={"score"})) for h in candidates]
 
         if not candidates:
-            return {"status": Status.NOT_FOUND, "reply": messages.not_found(ko), "jurisdiction": jurisdiction}
+            return {"status": Status.NOT_FOUND, "reply": messages.not_found(), "jurisdiction": jurisdiction}
 
         top = candidates[0]
         if jurisdiction is None and top.label == "StandardsFrameworkItem":
             window = candidates if u.code else candidates[:AMBIGUITY_WINDOW]
             spread = sorted({c.jurisdiction for c in window if c.jurisdiction})
             if len(spread) > 1:
-                return {"status": Status.CLARIFY, "reply": messages.clarify_jurisdiction(ko, spread)}
+                return {"status": Status.CLARIFY, "reply": messages.clarify_jurisdiction(spread)}
         return {"target": top, "jurisdiction": jurisdiction}
 
     return resolve

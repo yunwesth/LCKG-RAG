@@ -96,3 +96,17 @@ def test_think_flag_is_sent_only_when_configured():
     s = OllamaSettings(_env_file=None, OLLAMA_CHAT_MODEL="c", OLLAMA_EMBED_MODEL="e", OLLAMA_THINK=False)
     OllamaClient(s, transport=httpx.MockTransport(handler)).chat([{"role": "user", "content": "hi"}])
     assert seen[-1]["think"] is False
+
+
+def test_temperature_is_sent_only_when_configured():
+    seen = []
+
+    def handler(req):
+        seen.append(json.loads(req.content))
+        return httpx.Response(200, json={"message": {"content": "ok"}})
+
+    base = {"_env_file": None, "OLLAMA_CHAT_MODEL": "c", "OLLAMA_EMBED_MODEL": "e"}
+    for extra, expected in (({}, None), ({"OLLAMA_TEMPERATURE": 0}, {"temperature": 0.0})):
+        client = OllamaClient(OllamaSettings(**base, **extra), transport=httpx.MockTransport(handler))
+        client.chat([{"role": "user", "content": "hi"}])
+        assert seen[-1].get("options") == expected

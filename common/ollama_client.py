@@ -77,4 +77,6 @@ class OllamaClient:
             body["format"] = schema
         if self._s.think is not None:
             body["think"] = self._s.think
+        if self._s.temperature is not None:
+            body["options"] = {"temperature": self._s.temperature}
         return self._request("POST", "/api/chat", json=body)["message"]["content"]

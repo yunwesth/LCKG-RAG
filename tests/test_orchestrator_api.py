@@ -26,7 +26,8 @@ class FakePipeline:
 
 
 def cfg(**env):
-    return OrchestratorSettings(**env)
+    # a developer's local .env may turn the audit log on; tests must not depend on it
+    return OrchestratorSettings(**{"ORCH_SHOW_AUDIT": False, **env})
 
 
 def make(pipeline=None, **env):
@@ -64,7 +65,7 @@ def test_usage_chunk_only_when_requested():
 
 
 def test_parts_format_and_unicode_round_trip():
-    parts = {"messages": [{"role": "user", "content": [{"type": "text", "text": "안녕"}]}]}
+    parts = {"messages": [{"role": "user", "content": [{"type": "text", "text": "caf\u00e9 \u2713"}]}]}
     assert client.post("/v1/chat/completions", json=parts).status_code == 200
 
 

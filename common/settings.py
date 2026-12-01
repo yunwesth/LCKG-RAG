@@ -38,6 +38,8 @@ class OllamaSettings(BaseSettings):
     max_retries: int = Field(3, ge=0, validation_alias="OLLAMA_MAX_RETRIES")
     # Reasoning models (qwen3) think before answering, which is slow. Unset = model default; false = off.
     think: bool | None = Field(None, validation_alias="OLLAMA_THINK")
+    # 0 makes chat answers (nearly) repeatable, which the eval gate needs. Unset = model default.
+    temperature: float | None = Field(None, ge=0, le=2, validation_alias="OLLAMA_TEMPERATURE")
 
 
 class IngestSettings(BaseSettings):
@@ -61,6 +63,9 @@ class OrchestratorSettings(BaseSettings):
     max_concurrent: int = Field(2, ge=1, validation_alias="ORCH_MAX_CONCURRENT")
     queue_wait_s: float = Field(30.0, gt=0, validation_alias="ORCH_QUEUE_WAIT_S")
     keepalive_s: float = Field(10.0, gt=0, validation_alias="ORCH_KEEPALIVE_S")
+    # Developer aid: append the audit trail (prompt, evidence, raw model text) under each reply. Off by default
+    # because it shows the system prompt and unverified model output to whoever is chatting.
+    show_audit: bool = Field(False, validation_alias="ORCH_SHOW_AUDIT")
 
 
 class LangfuseSettings(BaseSettings):

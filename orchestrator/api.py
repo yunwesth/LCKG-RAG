@@ -23,6 +23,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from common.settings import OrchestratorSettings, orchestrator_settings
+from orchestrator.audit import render_audit, strip_audit
 from orchestrator.state import State
 
 MODEL_NAME = "lcrag"
@@ -117,7 +118,8 @@ def create_app(pipeline: Runner, settings: OrchestratorSettings | None = None) -
     def prepare(req: ChatRequest) -> list[dict[str, str]]:
         if len(req.messages) > cfg.max_messages:
             raise ApiFailure(413, f"too many messages (limit {cfg.max_messages})", "too_many_messages")
-        msgs = [{"role": m.role, "content": m.text()} for m in req.messages]
+        msgs = [{"role": m.role, "content": strip_audit(m.text()) if m.role == "assistant" else m.text()}
+                for m in req.messages]
         if sum(len(m["content"]) for m in msgs) > cfg.max_chars:
             raise ApiFailure(413, f"conversation too long (limit {cfg.max_chars} characters)", "context_too_long")
         if not any(m["role"] == "user" and m["content"].strip() for m in msgs):
@@ -136,6 +138,9 @@ def create_app(pipeline: Runner, settings: OrchestratorSettings | None = None) -
         finally:
             gate.release()
 
+    def reply_text(state: State) -> str:
+        return (state.reply or "") + (render_audit(state) if cfg.show_audit else "")
+
     async def live_stream(cid: str, msgs: list[dict[str, str]], include_usage: bool) -> AsyncIterator[str]:
         """Starts at once and sends keepalive comments while the pipeline works, so proxies keep the connection."""
         yield _chunk(cid, {"role": "assistant"})
@@ -148,7 +153,7 @@ def create_app(pipeline: Runner, settings: OrchestratorSettings | None = None) -
                 yield ": keepalive\n\n"
             try:
                 state: State | None = task.result()
-                reply = state.reply or ""
+                reply = reply_text(state)
             except ApiFailure as failure:
                 state, reply = None, failure.message
             for i in range(0, len(reply), CHUNK_CHARS):
@@ -188,7 +193,7 @@ def create_app(pipeline: Runner, settings: OrchestratorSettings | None = None) -
         state = await asyncio.to_thread(execute, msgs)
         return {
             "id": cid, "object": "chat.completion", "created": int(time.time()), "model": MODEL_NAME,
-            "choices": [{"index": 0, "message": {"role": "assistant", "content": state.reply or ""}, "finish_reason": "stop"}],
+            "choices": [{"index": 0, "message": {"role": "assistant", "content": reply_text(state)}, "finish_reason": "stop"}],
             "usage": USAGE, "lcrag": _meta(state),
         }
 

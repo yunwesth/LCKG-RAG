@@ -5,7 +5,7 @@ MATCH p = (s:LessonGrouping {identifier: $id})-[:hasDependency*1..6]->(n:LessonG
 WHERE length(p) <= $max_depth
 WITH n, min(length(p)) AS distance
 RETURN n.identifier AS id, labels(n)[0] AS label, null AS code, n.name AS name,
-       n.description AS description, null AS grade_level,
+       n.description AS description, n.gradeLevel AS grade_level,
        null AS jurisdiction, null AS subject,
        distance
 ORDER BY distance, name

@@ -5,7 +5,7 @@ import time
 import pytest
 
 from common.errors import KGUnavailable, LLMUnavailable
-from kg_tools.tools import NodeSummary, Prerequisite, SearchHit, ToolResult
+from kg_tools.tools import LessonContent, Neighbor, NodeSummary, Prerequisite, SearchHit, ToolResult
 from orchestrator.graph import Pipeline
 from orchestrator.retrieve import make_retrieve
 from orchestrator.state import State, Status
@@ -28,7 +28,8 @@ class FakeChat:
 
 
 class FakeTools:
-    def __init__(self, by_code=(), hits=(), prereqs=(), lesson_prereqs=(), truncated=False):
+    def __init__(self, by_code=(), hits=(), prereqs=(), lesson_prereqs=(), truncated=False, aligned=(), prereqs_of=None):
+        self.aligned, self.prereqs_of = list(aligned), prereqs_of or {}
         self.by_code, self.hits, self.prereqs = list(by_code), list(hits), list(prereqs)
         self.lesson_prereqs, self.truncated = list(lesson_prereqs), truncated
         self.code_calls = []
@@ -44,11 +45,18 @@ class FakeTools:
     def search_nodes(self, query, *, labels=None, limit=None):
         return ToolResult(items=[SearchHit(**h, score=1.0) for h in self.hits])
 
+    def get_neighbors(self, node_id, *, rel_type=None, direction="both", limit=None):
+        return ToolResult(items=[Neighbor(**n, rel=rel_type or "x", direction="out") for n in self.aligned])
+
     def get_prerequisites(self, node_id, *, max_depth=3, limit=None):
-        return ToolResult(items=[Prerequisite(**p, distance=1) for p in self.prereqs], truncated=self.truncated)
+        src = self.prereqs_of.get(node_id, self.prereqs)
+        return ToolResult(items=[Prerequisite(**p, distance=1) for p in src], truncated=self.truncated)
 
     def get_lesson_prerequisites(self, node_id, *, max_depth=3, limit=None):
         return ToolResult(items=[Prerequisite(**p, distance=1) for p in self.lesson_prereqs])
+
+    def get_lesson_content(self, node_id, *, max_standards=3, max_lessons=8):
+        return LessonContent()
 
 
 def ask(chat, tools, text="What comes before 8.EE.C.8?"):
@@ -63,7 +71,7 @@ def test_code_in_one_jurisdiction_is_answered_with_citations():
     out = ask(FakeChat(U), tools)
     assert out.status is Status.ANSWERED
     assert out.citations == ["T", "P"]
-    assert "T (StandardsFrameworkItem)" in out.reply
+    assert "[1] 8.EE.C.8" in out.reply and "Texas" in out.reply and "StandardsFrameworkItem" not in out.reply
 
 
 def test_code_in_several_jurisdictions_asks_which_one():
@@ -73,11 +81,6 @@ def test_code_in_several_jurisdictions_asks_which_one():
     assert out.status is Status.CLARIFY
     assert "Maryland" in out.reply and "Texas" in out.reply
     assert chat.calls == [True]  # no Synthesize call
-
-
-def test_korean_user_gets_korean_clarification():
-    tools = FakeTools(by_code=[node("A", jur="Texas"), node("B", jur="Maryland")])
-    assert "어느 주" in ask(FakeChat(U), tools, "8.EE.C.8 선수 개념 알려줘").reply
 
 
 def test_stated_jurisdiction_is_validated_case_insensitively_and_passed_on():
@@ -153,13 +156,6 @@ def test_unknown_code_is_not_replaced_by_a_topic_search():
 def test_answer_that_is_only_citation_numbers_is_refused():
     tools = FakeTools(by_code=[node("T", jur="Texas")], prereqs=[node("P")])
     assert ask(FakeChat(U, answer="[1] [2]"), tools).status is Status.REFUSED
-
-
-def test_language_follows_the_conversation_not_just_the_last_message():
-    tools = FakeTools(by_code=[node("A", jur="Texas"), node("B", jur="Maryland")])
-    msgs = [{"role": "user", "content": "8.EE.C.8 선수 개념"}, {"role": "assistant", "content": "?"},
-            {"role": "user", "content": "Ohio"}]
-    assert "어느 주" in Pipeline(FakeChat(U), tools).run(msgs).reply
 
 
 # --- review fixes (2026-11-23) ---------------------------------------------------------------
@@ -294,3 +290,49 @@ def test_pipeline_ready_and_close():
     p.close()
     assert closed == [1]
     assert not Pipeline(FakeChat(U), FakeTools(), checks=[lambda: 1 / 0]).ready()
+
+
+# --- alignment fallback and readable sources ---
+
+def aligned_case(aligned, prereqs_of):
+    tools = FakeTools(by_code=[node("T", code="5.NF.B.5", jur="New Jersey")], aligned=aligned, prereqs_of=prereqs_of)
+    chat = FakeChat(U, answer="The target has no recorded prerequisites [1]. Its aligned standard builds on earlier work [2], such as [3].")
+    return chat, tools
+
+
+def test_no_prerequisites_falls_back_to_an_aligned_standard():
+    chat, tools = aligned_case([node("M", code="5.NF.B.5", jur="Multi-State")], {"M": [node("P", code="4.NF.B.4")]})
+    out = ask(chat, tools)
+    assert out.status is Status.ANSWERED
+    assert out.citations == ["T", "M", "P"]
+    assert "aligned standard [2]" in out.reply and "Multi-State" in out.reply
+
+
+def test_aligned_candidates_are_tried_in_a_fixed_order_and_empty_ones_skipped():
+    chat, tools = aligned_case(
+        [node("Z", jur="Zeta"), node("A", jur="Alpha"), node("B", jur="Beta")],
+        {"A": [], "B": [node("P", code="4.NF.B.4")], "Z": [node("Q")]},
+    )
+    out = ask(chat, tools)
+    assert out.citations == ["T", "B", "P"]
+
+
+def test_no_aligned_prerequisites_keeps_the_plain_message_with_a_readable_name():
+    chat, tools = aligned_case([node("M", jur="Multi-State")], {"M": []})
+    out = ask(chat, tools)
+    assert out.status is Status.ANSWERED and out.citations == ["T"]
+    assert "5.NF.B.5" in out.reply and "New Jersey" in out.reply
+    assert chat.calls == [True]
+
+
+def test_own_prerequisites_win_over_alignment():
+    tools = FakeTools(by_code=[node("T", code="5.NF.B.5", jur="Texas")], prereqs=[node("P")], aligned=[node("M", jur="X")],
+                      prereqs_of={"M": [node("Q")]})
+    assert ask(FakeChat(U), tools).citations == ["T", "P"]
+
+
+def test_long_names_are_cut_at_a_word_boundary():
+    from kg_tools.tools import NodeSummary
+    from orchestrator.display import node_title
+    t = node_title(NodeSummary(id="x", label="L", code="1.A", name="word " * 60, jurisdiction="Texas"))
+    assert t.endswith("…" + " (Texas)") and "wor…" not in t

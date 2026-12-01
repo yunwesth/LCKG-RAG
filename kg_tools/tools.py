@@ -57,6 +57,17 @@ class Prerequisite(NodeSummary):
     distance: int
 
 
+class AlignedStandard(_Frozen):
+    code: str | None = None
+    description: str
+
+
+class LessonContent(_Frozen):
+    """What a lesson grouping is about. Groupings carry no description of their own."""
+    standards: list[AlignedStandard] = []
+    lessons: list[str] = []
+
+
 T = TypeVar("T")
 
 
@@ -195,6 +206,24 @@ class KGTools:
         ).rows
         items = [Prerequisite(**_summary(r), distance=r["distance"]) for r in rows[:limit]]
         return ToolResult(items=items, truncated=len(rows) > limit)
+
+    def get_lesson_content(self, node_id: str, *, max_standards: int = 3, max_lessons: int = 8) -> LessonContent:
+        """The most central aligned standards and the lesson names of a lesson grouping."""
+        _require_text(node_id, "node_id")
+        max_standards, max_lessons = self._limit(max_standards), self._limit(max_lessons)
+        # Over-fetch: several nodes may share one code, and only the first of each is kept.
+        rows = self._reader.read(
+            load_query("get_lesson_standards"), {"id": node_id, "limit": max_standards * 4}
+        ).rows
+        standards: dict[str, AlignedStandard] = {}
+        for r in rows:
+            standards.setdefault(
+                r["code"] or r["description"], AlignedStandard(code=r["code"], description=r["description"])
+            )
+        outline = self._reader.read(load_query("get_lesson_outline"), {"id": node_id, "limit": max_lessons}).rows
+        return LessonContent(
+            standards=list(standards.values())[:max_standards], lessons=[r["name"] for r in outline]
+        )
 
     def list_jurisdictions(self) -> list[str]:
         rows = self._reader.read(load_query("list_jurisdictions")).rows
