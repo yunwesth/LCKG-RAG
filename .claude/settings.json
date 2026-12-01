@@ -1,4 +1,19 @@
 {
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/flag-uncommented-chunks.py\" 2>/dev/null || true",
+            "timeout": 10,
+            "statusMessage": "Checking for uncommented code chunks..."
+          }
+        ]
+      }
+    ]
+  },
   "extraKnownMarketplaces": {
     "ecc": {
       "source": {
