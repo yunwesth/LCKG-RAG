@@ -159,3 +159,21 @@ def test_targets_are_safe_and_selectable():
         EmbedTarget("Bad`Label", "d", ("d",))
     with pytest.raises(ValueError):
         EmbedTarget("Ok", "missing", ("d",))
+
+
+def test_jurisdiction_index_is_created_idempotently_and_waits_for_it():
+    from ingest.store import Neo4jIngestStore
+
+    class Recording(Neo4jIngestStore):
+        def __init__(self):
+            self.queries = []
+
+        def _run(self, query, **params):
+            self.queries.append(query)
+            return []
+
+    store = Recording()
+    store.ensure_jurisdiction_index()
+    assert store.queries[0] == ("CREATE INDEX idx_item_jurisdiction IF NOT EXISTS "
+                                "FOR (n:StandardsFrameworkItem) ON (n.jurisdiction)")
+    assert store.queries[1].startswith("CALL db.awaitIndexes")

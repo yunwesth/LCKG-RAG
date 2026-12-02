@@ -43,11 +43,14 @@ def clean_draft(text: str) -> str:
     return text.strip()
 
 
+TITLE_CHARS = 220  # a node's title line is cut here; anything longer is not shown as the title
+
+
 def format_evidence(items: list[Evidence]) -> str:
     lines = []
     for e in items:
         n = e.node
-        title = defang(" — ".join(x for x in (n.code, (n.name or n.description or "")[:220]) if x))
+        title = defang(" — ".join(x for x in (n.code, (n.name or n.description or "")[:TITLE_CHARS]) if x))
         extra = ", ".join(x for x in (n.jurisdiction, ("grade " + "/".join(n.grade_level)) if n.grade_level else None) if x)
         if e.aligned:
             role = "equivalent standard; the prerequisites below are recorded on it"

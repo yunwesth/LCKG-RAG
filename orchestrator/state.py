@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from enum import Enum
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -39,8 +40,62 @@ class Evidence(BaseModel):
     content: LessonContent | None = None  # lesson groupings only: what the grouping teaches
 
 
+class FurtherItem(BaseModel):
+    """An indirect prerequisite saved for "show further back": only its id and how many steps back it was."""
+    id: str
+    distance: int
+    ref: int  # the [n] it had in the original answer, so a follow-up keeps the numbers the teacher saw
+
+
+class TurnIds(BaseModel):
+    """What one answered turn leaves in memory. Ids and numbers only, never text."""
+    target_id: str
+    refs: dict[int, str] = Field(default_factory=dict)  # the [n] the reply cited -> node id
+    further_back: list[FurtherItem] = Field(default_factory=list)
+
+
+class Recalled(BaseModel):
+    """Everything memory knows about the conversation so far, oldest turn first."""
+    version: int = 1
+    turns: list[TurnIds] = Field(default_factory=list)
+
+
+class FollowupAction(str, Enum):
+    EXPLAIN = "explain"              # "what is [2]?"
+    FURTHER_BACK = "further_back"    # "what comes even earlier?"
+    NONE = "none"                    # a new question: take the normal path
+
+
+class Followup(BaseModel):
+    action: FollowupAction = FollowupAction.NONE
+    ref: int | None = None           # the [n] to explain
+
+
+class ResolveCandidate(BaseModel):
+    """One hit Resolve looked at, for the audit log. It never feeds back into the choice."""
+    rank: int                         # 1-based position in the list Resolve received
+    node: NodeSummary
+    score: float | None = None        # fused rank score from the topic search; None on the code path
+    kept: bool
+    reason: str | None = None         # why it was dropped
+
+
+class ResolveTrace(BaseModel):
+    path: Literal["code", "concept"]
+    query: str | None = None
+    jurisdiction_asked: str | None = None   # what Understand returned
+    jurisdiction_used: str | None = None    # what survived validation
+    jurisdiction_note: str | None = None    # why it was not used
+    candidates: list[ResolveCandidate] = Field(default_factory=list)  # capped rows
+    total: int = 0                    # hits before the row cap
+    decision: str = ""                # one line, written by code
+
+
 class State(BaseModel):
     messages: list[dict[str, str]]
+    resolve_trace: ResolveTrace | None = None  # audit only: how the target was picked
+    recalled: Recalled | None = None  # set only when memory recognised the previous reply
+    followup: Followup | None = None
     understanding: Understanding | None = None
     jurisdiction: str | None = None  # validated against the KG
     target: NodeSummary | None = None

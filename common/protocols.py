@@ -26,6 +26,15 @@ class ReadResult(Protocol):
     truncated: bool
 
 
+class TurnMemory(Protocol):
+    """Short-lived memory between two turns of a conversation. Values are plain JSON-ready dicts of ids and
+    numbers (never message text), so any backend (RAM today, Redis later) can hold them. A miss is always safe."""
+
+    def get(self, key: str) -> dict[str, Any] | None: ...
+
+    def put(self, key: str, value: dict[str, Any]) -> None: ...
+
+
 class Span(Protocol):
     def update(self, *, output: Any = None, level: str | None = None, message: str | None = None) -> None: ...
 

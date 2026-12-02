@@ -6,6 +6,7 @@ do not depend on each other's config. Models are config, never hardcoded (master
 from __future__ import annotations
 
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -69,6 +70,18 @@ class OrchestratorSettings(BaseSettings):
     show_progress: bool = Field(False, validation_alias="ORCH_SHOW_PROGRESS")  # streamed "Looking up ..." lines while waiting
 
 
+class MemorySettings(BaseSettings):
+    """Short-lived turn memory for follow-up questions. Only ids are stored, in RAM, never on disk."""
+    model_config = _CONFIG
+
+    backend: Literal["off", "inmemory"] = Field("off", validation_alias="MEMORY_BACKEND")
+    max_entries: int = Field(1000, ge=1, validation_alias="MEMORY_MAX_ENTRIES")      # least recently used goes first
+    ttl_s: float = Field(1800.0, gt=0, validation_alias="MEMORY_TTL_S")             # counted from the last use
+    keep_turns: int = Field(3, ge=1, validation_alias="MEMORY_KEEP_TURNS")          # newest turns kept in full
+    max_further_back: int = Field(15, ge=1, validation_alias="MEMORY_MAX_FURTHER_BACK")  # indirect ids per turn
+    max_old_targets: int = Field(20, ge=0, validation_alias="MEMORY_MAX_OLD_TARGETS")    # older turns keep only their target
+
+
 class LangfuseSettings(BaseSettings):
     """Tracing is on only when host and both keys are set; otherwise it is a no-op."""
     model_config = _CONFIG
@@ -102,6 +115,11 @@ def ingest_settings() -> IngestSettings:
 @lru_cache
 def orchestrator_settings() -> OrchestratorSettings:
     return OrchestratorSettings()
+
+
+@lru_cache
+def memory_settings() -> MemorySettings:
+    return MemorySettings()
 
 
 @lru_cache

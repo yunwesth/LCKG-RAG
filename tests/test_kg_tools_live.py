@@ -59,3 +59,9 @@ def test_search_finds_standard_by_meaning(tools):
         "solving systems of linear equations", labels=["StandardsFrameworkItem"], limit=5
     )
     assert res.items and all(h.id for h in res.items)
+
+
+def test_search_in_jurisdiction_returns_only_that_state(tools):
+    out = tools.search_in_jurisdiction("Pre Calculus", "New Jersey", limit=5)
+    assert out.items and {h.jurisdiction for h in out.items} == {"New Jersey"}
+    assert any(h.code for h in out.items)

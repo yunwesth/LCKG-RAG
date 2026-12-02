@@ -190,3 +190,22 @@ def test_get_lesson_prerequisites_and_list_jurisdictions():
     res = tools.get_lesson_prerequisites("L1", max_depth=2)
     assert [i.id for i in res.items] == ["L2"] and seen[0]["max_depth"] == 2
     assert tools.list_jurisdictions() == ["Texas"]
+
+
+# ---- search_in_jurisdiction ---------------------------------------------------------------
+def test_search_in_jurisdiction_passes_state_and_vector_and_keeps_only_that_state():
+    rows = [node("A", jurisdiction="New Jersey", score=0.9), node("B", jurisdiction="Utah", score=0.8)]
+    t, r = tools({"cosine": rows})
+    out = t.search_in_jurisdiction("Pre Calculus", "New Jersey", limit=5)
+    assert [h.id for h in out.items] == ["A"]  # a row from another state is dropped even if the query returned it
+    assert r.calls[0][1] == {"jurisdiction": "New Jersey", "vector": [0.1, 0.2], "limit": 6}
+
+
+def test_search_in_jurisdiction_marks_truncation_and_validates():
+    rows = [node(str(i), jurisdiction="Texas", score=1 - i / 100) for i in range(4)]
+    t, _ = tools({"cosine": rows})
+    out = t.search_in_jurisdiction("x", "Texas", limit=3)
+    assert len(out.items) == 3 and out.truncated
+    for args in (("", "Texas"), ("x", " ")):
+        with pytest.raises(ValueError):
+            t.search_in_jurisdiction(*args)

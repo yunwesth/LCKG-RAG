@@ -4,6 +4,7 @@
   python -m scripts.ingest --label LearningComponent --label Misconception
   python -m scripts.ingest --limit 200           # time a sample (indexes still created)
   python -m scripts.ingest --validate-only
+  python -m scripts.ingest --indexes-only        # only the jurisdiction range index (no embedding)
 """
 from __future__ import annotations
 
@@ -25,6 +26,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--label", action="append", help="only this label (repeatable)")
     ap.add_argument("--limit", type=int, help="max nodes to embed per label")
     ap.add_argument("--validate-only", action="store_true")
+    ap.add_argument("--indexes-only", action="store_true", help="create the range indexes and stop")
     args = ap.parse_args(argv)
 
     targets = targets_by_label(args.label)
@@ -32,7 +34,12 @@ def main(argv: list[str] | None = None) -> int:
     store = Neo4jIngestStore(neo4j_settings())
     embedder = OllamaClient(o)
     try:
+        if args.indexes_only:
+            store.ensure_jurisdiction_index()
+            print("index idx_item_jurisdiction ONLINE")
+            return 0
         if not args.validate_only:
+            store.ensure_jurisdiction_index()  # idempotent; keeps a rebuilt database fast for the per-state search
             t0 = time.monotonic()
             report = run(
                 store,

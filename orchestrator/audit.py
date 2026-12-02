@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 
 from orchestrator.display import node_title
-from orchestrator.state import State
+from orchestrator.state import ResolveTrace, State
 
 SUMMARY = "<summary>Audit log</summary>"
 _BLOCK = re.compile(r"\n*<details>\s*" + re.escape(SUMMARY) + r".*\Z", re.DOTALL)
@@ -40,6 +40,35 @@ def _evidence_lines(state: State) -> str:
     return "\n".join(lines)
 
 
+def _one_line(text: str, limit: int = 200) -> str:
+    return " ".join(text.split())[:limit]
+
+
+def _resolve_lines(trace: ResolveTrace) -> str:
+    """How the target was picked. Titles come from the graph, so this text is only ever shown inside a code fence."""
+    # header: what was searched, which jurisdiction was asked for and used, and the one-line decision
+    # model and graph text must stay on its own line, or a newline in it could forge another header line
+    head = [
+        f"path: {trace.path}",
+        f"query: {_one_line(trace.query or 'none')}",
+        f"jurisdiction asked: {_one_line(trace.jurisdiction_asked or 'none')}",
+        f"jurisdiction used: {_one_line(trace.jurisdiction_used or 'none')}" + (f" ({trace.jurisdiction_note})" if trace.jurisdiction_note else ""),
+        f"decision: {_one_line(trace.decision)}",
+        "",
+    ]
+    # one row per hit Resolve received, with the reason it was dropped, so a wrong pick can be traced
+    rows = []
+    for c in trace.candidates:
+        status = "kept" if c.kept else f"dropped ({c.reason})"
+        score = f" | score (rank fusion) {c.score:.4f}" if c.score is not None else ""
+        where = c.node.jurisdiction or "none"
+        row = f"#{c.rank} {status} | {c.node.label} | {node_title(c.node)} | jurisdiction: {where}{score} | id={c.node.id}"
+        rows.append(" ".join(row.split()))  # one line per hit: a title with newlines cannot forge another row
+    if trace.total > len(trace.candidates):
+        rows.append(f"… {trace.total - len(trace.candidates)} more not shown")
+    return "\n".join(head + rows)
+
+
 def render_audit(state: State) -> str:
     u = state.understanding
     steps = ", ".join(f"{s['node']} {s['ms']} ms" for s in state.steps)
@@ -60,6 +89,8 @@ def render_audit(state: State) -> str:
         parts += ["**Understand: JSON the model returned (sent on to Resolve after parsing)**", _fence(state.understand_raw)]
     if u:
         parts += ["**Understand: parsed request handed to Resolve**", _fence(u.model_dump_json(indent=2))]
+    if state.resolve_trace:
+        parts += ["**Resolve: how the target was picked**", _fence(_resolve_lines(state.resolve_trace))]
     if state.evidence:
         parts += ["**Evidence**", _fence(_evidence_lines(state))]
     if state.prompt:

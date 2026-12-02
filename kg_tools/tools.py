@@ -155,6 +155,22 @@ class KGTools:
         hits = [SearchHit(**_summary(rows_by_id[i]), score=fused[i]) for i in order[:limit]]
         return ToolResult(items=hits, truncated=len(order) > limit)
 
+    def search_in_jurisdiction(self, query: str, jurisdiction: str, *, limit: int | None = None) -> ToolResult[SearchHit]:
+        """Standards of one jurisdiction closest in meaning to the query (the global search cannot filter by state)."""
+        _require_text(query, "query")
+        _require_text(jurisdiction, "jurisdiction")
+        limit = self._limit(limit)
+        vector = self._embedder.embed([query])[0]
+        rows = self._reader.read(
+            load_query("search_vector_in_jurisdiction"),
+            {"jurisdiction": jurisdiction.strip(), "vector": vector, "limit": limit + 1},
+        ).rows
+        rows = [r for r in rows if r.get("jurisdiction") == jurisdiction.strip()]  # defensive: never leak another state
+        return ToolResult(
+            items=[SearchHit(**_summary(r), score=r.get("score") or 0.0) for r in rows[:limit]],
+            truncated=len(rows) > limit,
+        )
+
     # ---- graph traversal -----------------------------------------------------------------
     def get_neighbors(
         self,

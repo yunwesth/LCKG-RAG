@@ -133,6 +133,12 @@ class Neo4jIngestStore:
         )
         self._run("CALL db.awaitIndexes(300)")
 
+    def ensure_jurisdiction_index(self) -> None:
+        """Range index so "standards of one state" is an index seek, not a scan of every standard (used by
+        KGTools.search_in_jurisdiction). Idempotent; holds no data of its own."""
+        self._run("CREATE INDEX idx_item_jurisdiction IF NOT EXISTS FOR (n:StandardsFrameworkItem) ON (n.jurisdiction)")
+        self._run("CALL db.awaitIndexes(300)")
+
     def vector_index(self, t: EmbedTarget) -> IndexInfo | None:
         rows = self._run(
             "SHOW INDEXES YIELD name, type, state, options WHERE name = $name AND type = 'VECTOR' "

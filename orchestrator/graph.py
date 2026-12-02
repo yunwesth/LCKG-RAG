@@ -10,16 +10,19 @@ from concurrent.futures import TimeoutError as FutureTimeout
 from langgraph.graph import END, START, StateGraph
 
 from common.errors import KGUnavailable, LLMUnavailable
-from common.protocols import ChatModel, Tracer
+from common.protocols import ChatModel, Tracer, TurnMemory
+from common.settings import MemorySettings
 from common.tracing import NoopTracer
 from orchestrator import messages, progress
 from orchestrator.chat import make_chat
+from orchestrator.followup import make_explain, make_followup_understand, make_recall_evidence
 from orchestrator.ports import KnowledgeTools
 from orchestrator.resolve import make_resolve
 from orchestrator.retrieve import make_retrieve
-from orchestrator.state import Intent, State, Status
+from orchestrator.state import FollowupAction, Intent, State, Status
 from orchestrator.synthesize import make_synthesize
 from orchestrator.tracing import TracedChat, TracedTools, traced_node
+from orchestrator.turn_memory import recall, remember
 from orchestrator.understand import make_understand
 from orchestrator.verify import verify
 
@@ -54,9 +57,19 @@ def build_graph(chat: ChatModel, tools: KnowledgeTools, tracer: Tracer | None = 
         ("synthesize", make_synthesize(chat)),
         ("verify", verify),
         ("chat", make_chat(chat)),
+        ("followup_understand", make_followup_understand(chat)),
+        ("recall_evidence", make_recall_evidence(tools)),
+        ("explain", make_explain(chat)),
     ):
         g.add_node(name, _timed(name, traced_node(tracer, name, node)))
-    g.add_edge(START, "understand")
+    # a recognised previous reply starts the follow-up branch; otherwise the run is exactly the normal one
+    g.add_conditional_edges(START, lambda s: "followup_understand" if s.recalled else "understand")
+    # a clarify reply ends the run; "none" (a new question) hands over to Understand
+    g.add_conditional_edges("followup_understand", lambda s: END if s.status else (
+        "understand" if s.followup is None or s.followup.action is FollowupAction.NONE else "recall_evidence"))
+    g.add_conditional_edges("recall_evidence", lambda s: END if s.status else (
+        "explain" if s.followup and s.followup.action is FollowupAction.EXPLAIN else "verify"))
+    g.add_edge("explain", "verify")
     # small talk skips the knowledge graph; the chat node ends the run with a reply and a guidance note
     g.add_conditional_edges("understand", lambda s: "chat" if _is_small_talk(s) else "resolve")
     g.add_edge("chat", END)
@@ -72,8 +85,12 @@ class Pipeline:
 
     def __init__(self, chat: ChatModel, tools: KnowledgeTools, *, timeout_s: float | None = None,
                  closers: Sequence[Callable[[], object]] = (), checks: Sequence[Callable[[], bool]] = (),
-                 tracer: Tracer | None = None, model_name: str | None = None) -> None:
+                 tracer: Tracer | None = None, model_name: str | None = None,
+                 memory: TurnMemory | None = None, memory_settings: MemorySettings | None = None) -> None:
         self._model_name = model_name
+        # follow-ups need both a store and its limits; without them the pipeline behaves as before
+        self._memory = memory if memory is not None and memory_settings is not None else None
+        self._memory_cfg = memory_settings
         self._tracer = tracer or NoopTracer()
         self._graph = build_graph(chat, tools, self._tracer)
         self._timeout_s = timeout_s
@@ -91,7 +108,8 @@ class Pipeline:
 
         with self._tracer.span("pipeline", kind="span", input={"messages": msgs}) as span:
             # Run the graph node by node; each update is merged into the state, then the progress line for that node is sent
-            out = State(messages=msgs, model_name=self._model_name)
+            recalled = recall(self._memory, msgs) if self._memory is not None else None
+            out = State(messages=msgs, model_name=self._model_name, recalled=recalled)
             report(progress.START)
             for chunk in self._graph.stream(out, stream_mode="updates"):
                 for node, update in chunk.items():
@@ -107,7 +125,7 @@ class Pipeline:
             return State(messages=msgs, status=Status.REFUSED, reply=text, model_name=self._model_name)
 
         try:
-            return self._pool.submit(self._invoke, msgs, on_progress).result(timeout=self._timeout_s)
+            state = self._pool.submit(self._invoke, msgs, on_progress).result(timeout=self._timeout_s)
         except FutureTimeout:  # the worker thread ends on its own; the model client has its own timeouts
             return refused(messages.timed_out())
         except (LLMUnavailable, KGUnavailable):
@@ -115,6 +133,10 @@ class Pipeline:
         except Exception as exc:  # noqa: BLE001 - fail closed; log the type only  # fail closed on anything unexpected; log the type only (messages may hold prompts)
             logger.error("pipeline failed: %s", type(exc).__name__)
             return refused(messages.refused())
+        # only a finished, verified answer is remembered (never a timeout or a refusal); a failure here is logged, not raised
+        if self._memory is not None and self._memory_cfg is not None:
+            remember(self._memory, msgs, state, self._memory_cfg, state.recalled)
+        return state
 
     def ready(self) -> bool:
         try:
