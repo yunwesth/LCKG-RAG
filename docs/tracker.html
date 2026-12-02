@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -117,38 +117,38 @@
 </head>
 <body>
 <main>
-  <h1>LearningCommonsRAG Tracker</h1>
-  <p class="tldr">A graph RAG assistant for teachers and curriculum designers: Neo4j holds the Learning Commons knowledge graph, a local Ollama model answers from it with node-ID citations. Foundation is built and verified and Phases 2 (embeddings), 3 (typed KG tools) and most of Phase 4 (the orchestrator that understands a question, asks which jurisdiction, retrieves prerequisites and writes a verified, cited answer) are built and tested: 25 of 33 tracked items done and none partly done. Evals, tracing and the UI are still ahead.</p>
+  <h1>LearningCommonsRAG 진행 현황</h1>
+  <p class="tldr">교사와 교육과정 설계자를 위한 그래프 RAG 도우미입니다. Neo4j에 Learning Commons 지식 그래프가 있고, 내 Mac의 Ollama 모델이 그 근거로만 답하며 출처 번호 [n]을 붙입니다. 기초 공사부터 평가·추적·UI 연결(Phase 0~5, Phase 6 대부분)까지 끝났습니다. 추적하는 33개 항목 중 32개가 완료이고, 남은 것은 "에이전트식 Retrieve를 쓸지 결정"뿐입니다. 후속 질문을 기억하는 턴 메모리는 지금 작업 중이며 아직 커밋 전입니다. (갱신: 2026-12-02, 단위 테스트 190개 통과, 51개 평가 케이스 게이트 전부 1.0)</p>
 
-  <section class="card" aria-label="How to read the diagrams">
-    <div class="tag">Key</div>
-    <h2>Three signals on every node</h2>
-    <p class="lens">Color says which entity a part belongs to. Shape says what kind of thing it is. Border style and the first character of the label say how far along it is.</p>
+  <section class="card" aria-label="그림 읽는 법">
+    <div class="tag">읽는 법</div>
+    <h2>모든 칸에 세 가지 신호가 있습니다</h2>
+    <p class="lens">색은 어느 부품인지, 모양은 어떤 종류인지, 테두리는 얼마나 진행됐는지를 뜻합니다.</p>
     <div class="two">
       <div>
-        <h3>Color: entity</h3>
+        <h3>색: 어느 부품</h3>
         <ul class="chips">
-          <li class="c1">Knowledge graph data</li><li class="c2">Ollama and models</li><li class="c3">Ingest</li>
-          <li class="c4">Read-only safety</li><li class="c5">Answering path</li><li class="c6">Config, ops, tests</li><li class="c7">People, UI, evals</li>
+          <li class="c1">지식 그래프 데이터</li><li class="c2">Ollama와 모델</li><li class="c3">임베딩 적재(ingest)</li>
+          <li class="c4">읽기 전용 안전장치</li><li class="c5">답변 경로</li><li class="c6">설정·운영·테스트</li><li class="c7">사람·UI·평가</li>
         </ul>
-        <h3 style="margin-top:16px">Border: status</h3>
+        <h3 style="margin-top:16px">테두리: 진행 상태</h3>
         <p style="margin:0;display:flex;flex-wrap:wrap;gap:8px">
-          <span class="sb">✓ Done</span><span class="sb part">◐ Partly built</span><span class="sb next">… Next up</span><span class="sb not">○ Not started</span>
+          <span class="sb">✓ 완료</span><span class="sb part">◐ 작업 중</span><span class="sb next">… 다음 차례</span><span class="sb not">○ 시작 전</span>
         </p>
       </div>
       <div>
-        <h3>Shape: kind of thing</h3>
+        <h3>모양: 어떤 종류</h3>
         <pre class="mermaid">
 flowchart LR
-  A["Rectangle: service or component"]:::c7
-  B[("Cylinder: data at rest")]:::c7
-  C{{"Hexagon: config value"}}:::c7
-  D[/"Parallelogram: channel or API"/]:::c7
-  E[["Subroutine: script or function"]]:::c7
-  F(["Stadium: value or message"]):::c7
-  G{"Diamond: decision"}:::c7
-  H>"Flag: event or error"]:::c7
-  I(("Circle: person or phase")):::c7
+  A["사각형: 서비스·부품"]:::c7
+  B[("원통: 저장된 데이터")]:::c7
+  C{{"육각형: 설정값"}}:::c7
+  D[/"평행사변형: 통로·API"/]:::c7
+  E[["이중 사각형: 스크립트·함수"]]:::c7
+  F(["둥근 알약: 값·메시지"]):::c7
+  G{"마름모: 판단"}:::c7
+  H>"깃발: 사건·오류"]:::c7
+  I(("원: 사람·단계")):::c7
   A ~~~ B ~~~ C ~~~ D ~~~ E ~~~ F ~~~ G ~~~ H ~~~ I
   classDef c1 fill:#dbeafe,stroke:#2563eb,color:#1b1d21,stroke-width:2px
   classDef c2 fill:#ccfbf1,stroke:#0d9488,color:#1b1d21,stroke-width:2px
@@ -167,34 +167,167 @@ flowchart LR
   </section>
 
   <section class="card">
-    <div class="tag">Infrastructure flowchart 1 of 2</div>
-    <h2>Foundation and ingest</h2>
-    <p class="lens">The data, config and services underneath everything. Solid borders exist and run. Ingest is built; vector indexes exist for all 12 labels, all embedded and validated.</p>
+    <div class="tag">전체 그림</div>
+    <h2>질문 하나가 지나가는 길 (위에서 아래로)</h2>
+    <p class="lens">사용자가 질문하면 위에서 아래로 내려가며 답이 만들어집니다. 실선은 질문이 이동하는 길이고, 점선은 "필요할 때 불러 쓰는" 연결입니다. 번호 ①~⑥은 그림 아래 설명과 같고, ⑦은 질문과 별개로 미리 해 두는 준비 작업입니다.</p>
+    <pre class="mermaid">
+flowchart TB
+  U(("사용자")):::c7
+  subgraph FRONT["입구"]
+    OW["Open WebUI<br/>브라우저 :3000"]:::c7
+    API[/"FastAPI 서버 :8000<br/>/v1/chat/completions"/]:::c5
+  end
+  subgraph PIPE["질문 처리 (orchestrator)"]
+    UN["① Understand<br/>무슨 질문인지 분류"]:::c5
+    BR{"질문 종류?"}:::c5
+    CH["잡담 답변<br/>짧게 인사 + 사용법 안내"]:::c5
+    NO>"범위 밖이라 안내만"]:::c5
+    RS["② Resolve<br/>코드·주제를 정확한 노드로 확정"]:::c5
+    ASK>"관할(주)을 되묻는 질문"]:::c5
+    RT["③ Retrieve<br/>선수 지식·수업 근거 모으기"]:::c5
+    SY["④ Synthesize<br/>근거만으로 답 쓰기 + 출처 [n]"]:::c5
+    VF{"⑤ Verify<br/>인용·코드·링크 검사"}:::c4
+    RF>"안전한 거절 문장"]:::c4
+    MEM[("◐ 턴 메모리<br/>후속 질문 이어가기, 작업 중")]:::c5
+  end
+  OUT(["⑥ 검증된 답변 + 출처 목록<br/>스트리밍으로 화면에 표시"]):::c5
+  subgraph TOOLS["데이터 접근 (읽기 전용)"]
+    KT[["kg_tools<br/>타입 있는 도구 + .cypher 파일"]]:::c5
+    GD[["cypher_guard<br/>쓰기 구문 차단"]]:::c4
+    RD[["Neo4jReader<br/>execute_read, 제한 시간"]]:::c4
+  end
+  subgraph STORE["저장소와 모델"]
+    NEO[("Neo4j :7688<br/>31.5만 노드, 55만 관계<br/>벡터 인덱스 12개")]:::c1
+    OLL["Ollama :11434<br/>qwen3:14b 대화<br/>qwen3-embedding 임베딩"]:::c2
+  end
+  subgraph SIDE["품질·관찰"]
+    LF["Langfuse :3100<br/>단계별 추적"]:::c7
+    EVR[["run_evals<br/>51개 케이스 게이트"]]:::c7
+  end
+
+  U -->|질문| OW --> API --> UN --> BR
+  BR -->|잡담| CH --> OUT
+  BR -->|범위 밖| NO
+  BR -->|표준·수업 질문| RS
+  RS -->|관할이 모호| ASK
+  RS --> RT --> SY --> VF
+  VF -->|통과| OUT
+  VF -->|실패| RF
+  UN -.-> MEM
+  RS -.->|도구 호출| KT
+  RT -.->|도구 호출| KT
+  KT --> GD --> RD --> NEO
+  PIPE -.->|모델 호출: ①④와 잡담| OLL
+  PIPE -.->|추적| LF
+  EVR -->|HTTP로 질문| API
+  class U,OW,API,UN,BR,CH,NO,RS,ASK,RT,SY,VF,RF,OUT,KT,GD,RD,NEO,OLL,LF,EVR sdone
+  class MEM spart
+  classDef c1 fill:#dbeafe,stroke:#2563eb,color:#1b1d21,stroke-width:2px
+  classDef c2 fill:#ccfbf1,stroke:#0d9488,color:#1b1d21,stroke-width:2px
+  classDef c3 fill:#ffedd5,stroke:#c2410c,color:#1b1d21,stroke-width:2px
+  classDef c4 fill:#ffe4e6,stroke:#be123c,color:#1b1d21,stroke-width:2px
+  classDef c5 fill:#ede9fe,stroke:#7c3aed,color:#1b1d21,stroke-width:2px
+  classDef c6 fill:#dcfce7,stroke:#15803d,color:#1b1d21,stroke-width:2px
+  classDef c7 fill:#f1f1ef,stroke:#57534e,color:#1b1d21,stroke-width:2px
+  classDef sdone stroke-width:3px
+  classDef spart stroke-width:2.5px,stroke-dasharray:8 4
+  classDef snext stroke-width:3px,stroke-dasharray:2 4
+  classDef snot stroke-width:1.5px,stroke-dasharray:1 5
+    </pre>
+    <details open>
+      <summary>번호별 설명</summary>
+      <table>
+        <tr><th>번호</th><th>하는 일</th><th>누가 하나</th></tr>
+        <tr><td>①</td><td>질문이 잡담인지, 표준(standard) 질문인지, 수업(lesson) 질문인지 분류합니다. 모델이 JSON으로 답합니다.</td><td>Ollama <code>qwen3:14b</code></td></tr>
+        <tr><td>②</td><td>"5.NF.B.5" 같은 코드나 주제를 그래프의 정확한 노드로 정합니다. 같은 코드가 여러 주에 있으면 어느 주인지 되묻습니다.</td><td>코드 + 검색(벡터·전문 검색)</td></tr>
+        <tr><td>③</td><td>그 노드의 선수 지식을 깊이 3까지 모으고, 수업이면 정렬된 표준과 하위 수업도 가져옵니다. 선수 지식이 없으면 정렬된 다른 표준에서 찾습니다.</td><td>kg_tools (읽기 전용)</td></tr>
+        <tr><td>④</td><td>번호가 붙은 근거만 보고 대화체로 답을 씁니다. 첫 문장은 대상 [1]을 인용합니다.</td><td>Ollama <code>qwen3:14b</code></td></tr>
+        <tr><td>⑤</td><td>인용 번호가 실제로 있는지, 근거에 없는 코드나 URL이 없는지 검사합니다. 실패하면 답을 버리고 안전한 거절 문장을 냅니다.</td><td>코드 (모델 아님)</td></tr>
+        <tr><td>⑥</td><td>통과한 답과 "[n] 코드 — 이름 (주, 학년)" 형태의 출처 목록을 스트리밍합니다. 설정에 따라 진행 상황과 감사 로그도 함께 보입니다.</td><td>FastAPI</td></tr>
+        <tr><td>⑦</td><td>질문과 별개로 미리 한 번 실행합니다. 12종류 노드의 글을 벡터(1024차원)로 바꿔 Neo4j에 저장합니다.</td><td><code>scripts/ingest.py</code></td></tr>
+      </table>
+    </details>
+  </section>
+
+  <section class="card">
+    <div class="tag">파트별 구성</div>
+    <h2>어느 파트에 어떤 스크립트·스택·DB가 들어가나</h2>
+    <p class="lens">위 전체 그림의 각 칸이 실제로 무엇으로 만들어졌는지 정리한 표입니다. 언어는 전부 Python이고, DB는 Neo4j 하나(벡터 인덱스 포함)와 Langfuse용 DB들뿐입니다.</p>
+    <h3>질문이 지나가는 길</h3>
+    <table>
+      <tr><th>파트</th><th>스택·실행 위치</th><th>코드 위치</th></tr>
+      <tr><td class="c7">Open WebUI</td><td>도커 컨테이너(compose <code>ui</code> 프로필), :3000</td><td>우리 코드 없음, 설정은 <code>docker-compose.yml</code></td></tr>
+      <tr><td class="c5">FastAPI 서버</td><td>Python, FastAPI + uvicorn, :8000</td><td><code>scripts/serve.py</code>로 실행, 본체 <code>orchestrator/api.py</code></td></tr>
+      <tr><td class="c5">파이프라인 전체</td><td>Python, LangGraph 상태 머신</td><td><code>orchestrator/graph.py</code>, <code>wiring.py</code>(부품 조립), <code>state.py</code></td></tr>
+      <tr><td class="c5">① Understand</td><td>모델 호출(Ollama), JSON 출력</td><td><code>understand.py</code></td></tr>
+      <tr><td class="c5">잡담·범위 밖</td><td>모델 호출 + 코드 규칙</td><td><code>chat.py</code>, <code>messages.py</code></td></tr>
+      <tr><td class="c5">② Resolve</td><td>코드 + 검색</td><td><code>resolve.py</code></td></tr>
+      <tr><td class="c5">③ Retrieve</td><td>코드가 도구를 호출</td><td><code>retrieve.py</code>, <code>display.py</code>(출처 표기)</td></tr>
+      <tr><td class="c5">④ Synthesize</td><td>모델 호출(Ollama)</td><td><code>synthesize.py</code>, <code>sanitize.py</code></td></tr>
+      <tr><td class="c4">⑤ Verify</td><td>순수 코드, 모델 안 씀</td><td><code>verify.py</code></td></tr>
+      <tr><td class="c5">진행 문장·감사 로그</td><td>코드</td><td><code>progress.py</code>, <code>audit.py</code></td></tr>
+      <tr><td class="c5">턴 메모리 (작업 중)</td><td>코드</td><td><code>turn_memory.py</code>, <code>common/memory.py</code>, <code>followup.py</code></td></tr>
+    </table>
+    <h3 style="margin-top:20px">데이터 접근 경로 (읽기 전용)</h3>
+    <table>
+      <tr><th>파트</th><th>스택</th><th>코드 위치</th></tr>
+      <tr><td class="c5">kg_tools</td><td>Python, 도구마다 <code>.cypher</code> 파일 하나</td><td><code>kg_tools/tools.py</code>, <code>queries.py</code>, <code>kg_tools/cypher/*.cypher</code> 10개</td></tr>
+      <tr><td class="c4">cypher_guard</td><td>Python, 쓰기 구문 차단</td><td><code>kg_tools/cypher_guard.py</code></td></tr>
+      <tr><td class="c4">Neo4jReader</td><td>Python, <code>neo4j</code> 드라이버, 읽기 전용 트랜잭션 + 제한 시간</td><td><code>kg_tools/neo4j_client.py</code></td></tr>
+      <tr><td class="c4">스키마 점검</td><td>Python</td><td><code>kg_tools/schema.py</code></td></tr>
+    </table>
+    <h3 style="margin-top:20px">저장소와 모델</h3>
+    <table>
+      <tr><th>파트</th><th>내용</th></tr>
+      <tr><td class="c1">Neo4j</td><td>도커 <code>neo4j:5-community</code>, bolt :7688(브라우저 :7475). 노드 315,434개, 관계 551,058개. 벡터 인덱스 12개(<code>emb_&lt;라벨&gt;</code>, 1024차원, 코사인)와 전문 검색 인덱스 <code>kg_search</code>가 같은 DB 안에 있습니다. 별도 벡터 DB는 없습니다.</td></tr>
+      <tr><td class="c2">Ollama</td><td>도커가 아니라 호스트 Mac에서 실행, :11434. 대화 <code>qwen3:14b</code>, 임베딩 <code>qwen3-embedding:0.6b</code>. 호출 코드는 <code>common/ollama_client.py</code>.</td></tr>
+    </table>
+    <h3 style="margin-top:20px">준비 작업·품질·관찰</h3>
+    <table>
+      <tr><th>파트</th><th>스택</th><th>코드 위치</th></tr>
+      <tr><td class="c3">ingest (⑦)</td><td>Python, 관리자 계정으로 Neo4j에 벡터를 쓰는 유일한 곳</td><td><code>ingest/</code>(<code>targets.py</code>, <code>store.py</code>, <code>pipeline.py</code>, <code>validate.py</code>), <code>scripts/ingest.py</code></td></tr>
+      <tr><td class="c7">평가</td><td>Python, FastAPI에 HTTP로 질문</td><td><code>evals/</code>(<code>cases.py</code>, <code>metrics.py</code>, <code>runner.py</code>, <code>client.py</code>), 데이터 <code>eval_set.jsonl</code>·<code>baseline.json</code>, 실행 <code>scripts/run_evals.py</code></td></tr>
+      <tr><td class="c7">Langfuse</td><td>도커 6개 컨테이너(웹, worker, Postgres, ClickHouse, Redis, MinIO), :3100, <code>docker-compose.langfuse.yml</code></td><td><code>common/tracing.py</code>, <code>orchestrator/tracing.py</code></td></tr>
+      <tr><td class="c6">헬스체크</td><td>Python</td><td><code>scripts/healthcheck.py</code></td></tr>
+    </table>
+    <h3 style="margin-top:20px">한눈에 보는 스택</h3>
+    <ul>
+      <li><b>라이브러리</b>: <code>pydantic</code>(설정·데이터 모양), <code>neo4j</code>, <code>httpx</code>, <code>fastapi</code>, <code>uvicorn</code>, <code>langgraph</code>, <code>langfuse</code></li>
+      <li><b>공통 부품</b>: <code>common/</code>에 설정(<code>.env</code>에서 읽음), 오류, <code>protocols.py</code>(부품끼리 연결하는 약속), Ollama 클라이언트, 추적, 메모리</li>
+      <li><b>도커로 도는 것</b>: Neo4j, Open WebUI, Langfuse 묶음. 우리 Python 서버와 Ollama는 도커 밖 호스트에서 돕니다.</li>
+      <li><b>저장되는 곳</b>: 지식 그래프와 벡터는 Neo4j 한 곳, 추적 기록은 Langfuse의 Postgres·ClickHouse. 감사 로그는 화면에만 보이고 디스크에는 저장하지 않습니다.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <div class="tag">바닥 공사</div>
+    <h2>설정, 데이터 적재, 서비스</h2>
+    <p class="lens">모든 것의 아래에 있는 데이터·설정·서비스입니다. 전부 만들어져 돌고 있습니다.</p>
     <pre class="mermaid">
 flowchart LR
-  subgraph CONF["Config in .env"]
-    ENV[("✓ .env file<br/>git-ignored")]:::c6
-    CFG{{"✓ OLLAMA_CHAT_MODEL<br/>qwen3:14b"}}:::c6
-    CFE{{"✓ OLLAMA_EMBED_MODEL<br/>qwen3-embedding:0.6b"}}:::c6
-    ADM{{"✓ NEO4J_ADMIN_*<br/>ingest only"}}:::c4
+  subgraph CONF[".env 설정"]
+    ENV[(".env 파일<br/>git에 안 올라감")]:::c6
+    CFG{{"OLLAMA_CHAT_MODEL<br/>qwen3:14b"}}:::c6
+    CFE{{"OLLAMA_EMBED_MODEL<br/>qwen3-embedding:0.6b"}}:::c6
+    ADM{{"NEO4J_ADMIN_*<br/>ingest만 사용"}}:::c4
   end
-  subgraph LOAD["Loading the graph, done"]
-    SRC[("✓ KG v1.17.0<br/>JSONL files")]:::c1
-    IMP[["✓ import_kg.py"]]:::c1
+  subgraph LOAD["그래프 적재 (끝남)"]
+    SRC[("KG v1.17.0<br/>JSONL 파일")]:::c1
+    IMP[["import_kg.py"]]:::c1
   end
   subgraph DOCKER["Docker Compose"]
-    BOLT[/"✓ bolt :7688"/]:::c1
-    NS["✓ Neo4j server<br/>lcrag-neo4j"]:::c1
-    DB[("✓ Graph<br/>315,434 nodes")]:::c1
-    FTX[("✓ Full-text index<br/>kg_search")]:::c1
-    VIX[("✓ Vector indexes<br/>float[1024]")]:::c1
+    BOLT[/"bolt :7688"/]:::c1
+    NS["Neo4j 서버<br/>lcrag-neo4j"]:::c1
+    DB[("그래프<br/>315,434 노드")]:::c1
+    FTX[("전문 검색 인덱스<br/>kg_search")]:::c1
+    VIX[("벡터 인덱스 12개<br/>float[1024]")]:::c1
   end
-  subgraph HOST["Mac host"]
-    OLAPI[/"✓ Ollama HTTP :11434<br/>/api/chat, /api/embed"/]:::c2
-    OL["✓ Ollama server"]:::c2
+  subgraph HOST["Mac 호스트"]
+    OLAPI[/"Ollama HTTP :11434<br/>/api/chat, /api/embed"/]:::c2
+    OL["Ollama 서버"]:::c2
   end
-  IN[["✓ ingest/ and<br/>scripts/ingest.py"]]:::c3
-  HC[["✓ scripts/healthcheck"]]:::c6
+  IN[["ingest/ 와<br/>scripts/ingest.py"]]:::c3
+  HC[["scripts/healthcheck"]]:::c6
   ENV --> CFG
   ENV --> CFE
   ENV --> ADM
@@ -204,8 +337,8 @@ flowchart LR
   NS --> DB
   NS --> FTX
   NS --> VIX
-  IN -->|write vectors| BOLT
-  IN -->|embed nodes| OLAPI
+  IN -->|벡터 저장| BOLT
+  IN -->|노드 임베딩| OLAPI
   OLAPI --> OL
   HC -.-> BOLT
   HC -.-> OLAPI
@@ -225,33 +358,21 @@ flowchart LR
   </section>
 
   <section class="card">
-    <div class="tag">Infrastructure flowchart 2 of 2</div>
-    <h2>The answering path</h2>
-    <p class="lens">How a question travels from the user to Neo4j and Ollama. Violet parts are the unwritten code. The guard and reader are built, and so are the two services at the far end.</p>
+    <div class="tag">로드맵</div>
+    <h2>단계 순서</h2>
+    <p class="lens">원은 단계이고, 색은 그 단계가 주로 만드는 부품입니다.</p>
     <pre class="mermaid">
 flowchart LR
-  U(("User")):::c7
-  OW["◐ Open WebUI<br/>compose profile only"]:::c7
-  API[/"✓ FastAPI<br/>/v1/chat/completions"/]:::c5
-  OR["✓ Orchestrator<br/>LangGraph"]:::c5
-  TL[["✓ kg_tools tools<br/>and cypher files"]]:::c5
-  GUARD[["✓ cypher_guard"]]:::c4
-  RDR[["✓ Neo4jReader<br/>execute_read"]]:::c4
-  BOLT[/"✓ bolt :7688<br/>Neo4j, built"/]:::c1
-  OLAPI[/"✓ Ollama HTTP :11434<br/>built"/]:::c2
-  CFG{{"✓ OLLAMA_CHAT_MODEL<br/>qwen3:14b"}}:::c6
-  LF["○ Langfuse<br/>deferred"]:::c7
-  EV[["○ run_evals.py"]]:::c7
-  EVS[("○ eval_set.jsonl")]:::c7
-  U --> OW --> API --> OR
-  OR --> TL --> GUARD --> RDR --> BOLT
-  OR -->|chat| OLAPI
-  CFG -.-> OR
-  OR -.->|traces| LF
-  EVS --> EV -->|HTTP| API
-  class GUARD,RDR,BOLT,OLAPI,CFG,TL,OR,API sdone
-  class OW spart
-  class LF,EV,EVS snot
+  P0(("✓ Phase 0<br/>결정")):::c7 --> P1(("✓ Phase 1<br/>기초 공사")):::c6
+  P1 --> P2(("✓ Phase 2<br/>임베딩 적재")):::c3
+  P2 --> P3(("✓ Phase 3<br/>KG 도구")):::c5
+  P3 --> P4(("✓ Phase 4<br/>오케스트레이터")):::c5
+  P4 --> P5(("✓ Phase 5<br/>평가·추적")):::c7
+  P5 --> P6(("◐ Phase 6<br/>UI·보안 점검")):::c7
+  P6 -.->|보류| DGX(("○ DGX Spark<br/>vLLM 이전")):::c6
+  class P0,P1,P2,P3,P4,P5 sdone
+  class P6 spart
+  class DGX snot
   classDef c1 fill:#dbeafe,stroke:#2563eb,color:#1b1d21,stroke-width:2px
   classDef c2 fill:#ccfbf1,stroke:#0d9488,color:#1b1d21,stroke-width:2px
   classDef c3 fill:#ffedd5,stroke:#c2410c,color:#1b1d21,stroke-width:2px
@@ -267,136 +388,17 @@ flowchart LR
   </section>
 
   <section class="card">
-    <div class="tag">Data and types</div>
-    <h2>What each piece of data looks like on its way through</h2>
-    <p class="lens">The same flow seen as data. Shapes give the kind, labels give the type. This is the planned prerequisite lookup plus the ingest that feeds it.</p>
-    <pre class="mermaid">
-flowchart LR
-  NODES[("✓ graph nodes<br/>315,434")]:::c1
-  INGEST[["✓ ingest<br/>batch embed"]]:::c3
-  Q(["○ question<br/>string"]):::c7
-  EMB[/"✓ /api/embed<br/>Ollama"/]:::c2
-  VEC(["◐ vector<br/>float[1024]"]):::c2
-  VIX[("✓ vector index")]:::c1
-  IDS(["✓ candidate IDs<br/>string[]"]):::c1
-  PRE[["✓ get_prerequisites"]]:::c5
-  PARAM{{"✓ params<br/>id: string"}}:::c5
-  G{"✓ guard passes?"}:::c4
-  REJ>"✓ rejected<br/>write clause"]:::c4
-  ROWS(["✓ rows<br/>{id, code}[]"]):::c1
-  SYN[["○ Synthesize<br/>qwen3:14b"]]:::c5
-  ANS(["○ answer plus<br/>node IDs"]):::c5
-  V{"○ claims map<br/>to nodes?"}:::c5
-  NF>"○ not found<br/>in the KG"]:::c5
-  OUT(["○ streamed answer<br/>SSE"]):::c5
-  NODES --> INGEST --> EMB
-  Q --> EMB
-  EMB --> VEC
-  VEC -->|stored| VIX
-  VEC -->|search| VIX
-  VIX --> IDS --> PRE
-  PARAM --> PRE
-  PRE --> G
-  G -->|no| REJ
-  G -->|yes| ROWS --> SYN --> ANS --> V
-  V -->|no| NF
-  V -->|yes| OUT
-  class NODES,EMB,G,REJ,INGEST,VIX,PRE,PARAM,ROWS,IDS sdone
-  class VEC spart
-  class Q,SYN,ANS,V,NF,OUT snot
-  classDef c1 fill:#dbeafe,stroke:#2563eb,color:#1b1d21,stroke-width:2px
-  classDef c2 fill:#ccfbf1,stroke:#0d9488,color:#1b1d21,stroke-width:2px
-  classDef c3 fill:#ffedd5,stroke:#c2410c,color:#1b1d21,stroke-width:2px
-  classDef c4 fill:#ffe4e6,stroke:#be123c,color:#1b1d21,stroke-width:2px
-  classDef c5 fill:#ede9fe,stroke:#7c3aed,color:#1b1d21,stroke-width:2px
-  classDef c6 fill:#dcfce7,stroke:#15803d,color:#1b1d21,stroke-width:2px
-  classDef c7 fill:#f1f1ef,stroke:#57534e,color:#1b1d21,stroke-width:2px
-  classDef sdone stroke-width:3px
-  classDef spart stroke-width:2.5px,stroke-dasharray:8 4
-  classDef snext stroke-width:3px,stroke-dasharray:2 4
-  classDef snot stroke-width:1.5px,stroke-dasharray:1 5
-    </pre>
-  </section>
-
-  <section class="card">
-    <div class="tag">Roadmap</div>
-    <h2>Phases in order</h2>
-    <p class="lens">Each phase has an exit test from the masterplan. Circles are phases; the color shows the entity each phase mainly builds.</p>
-    <pre class="mermaid">
-flowchart LR
-  P0(("✓ Phase 0<br/>Decisions")):::c7 --> P1(("✓ Phase 1<br/>Foundation")):::c6
-  P1 --> P2(("✓ Phase 2<br/>Ingest, indexes")):::c3
-  P2 -->|"validation passes, rerun changes nothing"| P3(("✓ Phase 3<br/>KG tools")):::c5
-  P3 -->|"tested on real Neo4j"| P4(("✓ Phase 4<br/>Orchestrator")):::c5
-  P4 -->|"cited answer from curl"| P5(("○ Phase 5<br/>Evals, tracing")):::c7
-  P5 -->|"baseline committed, gate in CI"| P6(("○ Phase 6<br/>UI, hardening")):::c7
-  class P0,P1,P2,P3,P4 sdone
-  class P5,P6 snot
-  classDef c1 fill:#dbeafe,stroke:#2563eb,color:#1b1d21,stroke-width:2px
-  classDef c2 fill:#ccfbf1,stroke:#0d9488,color:#1b1d21,stroke-width:2px
-  classDef c3 fill:#ffedd5,stroke:#c2410c,color:#1b1d21,stroke-width:2px
-  classDef c4 fill:#ffe4e6,stroke:#be123c,color:#1b1d21,stroke-width:2px
-  classDef c5 fill:#ede9fe,stroke:#7c3aed,color:#1b1d21,stroke-width:2px
-  classDef c6 fill:#dcfce7,stroke:#15803d,color:#1b1d21,stroke-width:2px
-  classDef c7 fill:#f1f1ef,stroke:#57534e,color:#1b1d21,stroke-width:2px
-  classDef sdone stroke-width:3px
-  classDef spart stroke-width:2.5px,stroke-dasharray:8 4
-  classDef snext stroke-width:3px,stroke-dasharray:2 4
-  classDef snot stroke-width:1.5px,stroke-dasharray:1 5
-    </pre>
-  </section>
-
-  <section class="card">
-    <div class="tag">Request sequence (planned)</div>
-    <h2>What happens when someone asks a question</h2>
-    <p class="lens">The target flow for prerequisite lookup. Block colors follow the entity doing the work. Ollama and Neo4j are ready; the orchestrator and tools that call them are not written yet. Sequence diagrams cannot change shapes, so this view uses color only.</p>
-    <pre class="mermaid">
-sequenceDiagram
-  actor U as User
-  participant W as Open WebUI
-  participant O as Orchestrator
-  participant T as KG tools
-  participant N as Neo4j
-  participant L as Ollama
-  U->>W: What comes before this standard?
-  W->>O: POST /v1/chat/completions
-  rect rgba(124,58,237,0.18)
-    O->>L: Understand, JSON-schema output
-    L-->>O: intent plus entity text
-  end
-  rect rgba(37,99,235,0.18)
-    O->>T: Resolve entity to node ID
-    T->>L: embed query
-    T->>N: vector plus full-text search
-    N-->>T: candidate node IDs
-  end
-  rect rgba(190,18,60,0.16)
-    O->>T: get_prerequisites(node ID)
-    T->>N: guarded Cypher, read-only
-    N-->>T: prerequisite chain with IDs
-  end
-  rect rgba(13,148,136,0.18)
-    O->>L: Synthesize from context only
-    L-->>O: answer with citations
-  end
-  O->>O: Verify claims map to nodes
-  O-->>W: streamed answer (SSE)
-  W-->>U: answer with node-ID citations
-    </pre>
-  </section>
-
-  <section class="card">
-    <div class="tag">Modules and dependencies</div>
-    <h2>Which package may import which</h2>
-    <p class="lens">Arrows point at what a package may import. <code>tests/test_module_boundaries.py</code> enforces the direction. Every package is a rectangle here, since all of them are components.</p>
+    <div class="tag">모듈과 의존 방향</div>
+    <h2>어느 패키지가 어느 패키지를 가져다 쓸 수 있나</h2>
+    <p class="lens">화살표는 "가져다 쓸 수 있다"는 방향입니다. <code>tests/test_module_boundaries.py</code>가 이 방향을 지키는지 검사합니다.</p>
     <pre class="mermaid">
 flowchart BT
-  CM["✓ common<br/>settings, errors, Ollama client"]:::c6
-  KT["✓ kg_tools<br/>guard, reader, schema, tools"]:::c5
-  IN["✓ ingest<br/>only writer"]:::c3
-  OR["✓ orchestrator<br/>pipeline, API"]:::c5
-  EV["○ evals<br/>stub package"]:::c7
-  SC["✓ scripts<br/>healthcheck, ask, serve"]:::c6
+  CM["common<br/>설정, 오류, 프로토콜, Ollama 클라이언트, 추적"]:::c6
+  KT["kg_tools<br/>가드, 리더, 스키마, 도구"]:::c5
+  IN["ingest<br/>유일한 쓰기 담당"]:::c3
+  OR["orchestrator<br/>파이프라인, API"]:::c5
+  EV["evals<br/>케이스, 지표, 러너"]:::c7
+  SC["scripts<br/>healthcheck, ask, serve, ingest, run_evals"]:::c6
   KT --> CM
   IN --> CM
   OR --> CM
@@ -406,8 +408,7 @@ flowchart BT
   SC --> KT
   SC --> IN
   SC --> EV
-  class CM,SC,IN,KT,OR sdone
-  class EV snot
+  class CM,SC,IN,KT,OR,EV sdone
   classDef c1 fill:#dbeafe,stroke:#2563eb,color:#1b1d21,stroke-width:2px
   classDef c2 fill:#ccfbf1,stroke:#0d9488,color:#1b1d21,stroke-width:2px
   classDef c3 fill:#ffedd5,stroke:#c2410c,color:#1b1d21,stroke-width:2px
@@ -423,120 +424,88 @@ flowchart BT
   </section>
 
   <section class="card">
-    <div class="tag">Data lifecycle</div>
-    <h2>What state the knowledge graph is in</h2>
-    <p class="lens">The graph is loaded and checked. Every label (all 315,434 nodes' text) is embedded and indexed, and validation passes. State diagrams cannot change shapes or colors by entity.</p>
-    <pre class="mermaid">
-stateDiagram-v2
-  direction LR
-  [*] --> Raw
-  Raw --> Loaded: import_kg.py, 46.5 s
-  Loaded --> Verified: counts match
-  Verified --> Embedded: Phase 2
-  Embedded --> Indexed: Phase 2
-  Indexed --> Validated: Phase 2
-  Validated --> [*]
-  Raw: ✓ JSONL files
-  Loaded: ✓ 315,434 nodes
-  Verified: ✓ healthcheck passes
-  Embedded: ✓ 12 of 12 labels
-  Indexed: ✓ 12 of 12 indexes
-  Validated: ✓ passes for 12 labels
-    </pre>
-  </section>
-
-  <section class="card">
-    <div class="tag">Progress by phase</div>
-    <h2>How much of each phase is finished</h2>
-    <p class="lens">Counts come from the checklist below: 25 of 33 items are done and none is partly done.</p>
+    <div class="tag">단계별 진행률</div>
+    <h2>각 단계가 얼마나 끝났나</h2>
+    <p class="lens">아래 체크리스트 기준으로 33개 중 32개가 완료입니다.</p>
     <div class="bars">
-      <div class="bar-row"><span>Phase 0 Decisions</span><div class="track"><div class="fill" style="width:100%"></div></div><span class="n">4 / 4</span></div>
-      <div class="bar-row"><span>Phase 1 Foundation</span><div class="track"><div class="fill" style="width:100%"></div></div><span class="n">6 / 6</span></div>
-      <div class="bar-row"><span>Phase 2 Ingest, indexes</span><div class="track"><div class="fill" style="width:100%"></div></div><span class="n">5 / 5</span></div>
-      <div class="bar-row"><span>Phase 3 KG tools</span><div class="track"><div class="fill" style="width:100%"></div></div><span class="n">3 / 3</span></div>
-      <div class="bar-row"><span>Phase 4 Orchestrator</span><div class="track"><div class="fill" style="width:100%"></div></div><span class="n">7 / 7</span></div>
-      <div class="bar-row"><span>Phase 5 Evals, tracing</span><div class="track"><div class="fill" style="width:0%"></div></div><span class="n">0 / 4</span></div>
-      <div class="bar-row"><span>Phase 6 UI, hardening</span><div class="track"><div class="fill" style="width:0%"></div></div><span class="n">0 / 4</span></div>
+      <div class="bar-row"><span>Phase 0 결정</span><div class="track"><div class="fill" style="width:100%"></div></div><span class="n">4 / 4</span></div>
+      <div class="bar-row"><span>Phase 1 기초 공사</span><div class="track"><div class="fill" style="width:100%"></div></div><span class="n">6 / 6</span></div>
+      <div class="bar-row"><span>Phase 2 임베딩 적재</span><div class="track"><div class="fill" style="width:100%"></div></div><span class="n">5 / 5</span></div>
+      <div class="bar-row"><span>Phase 3 KG 도구</span><div class="track"><div class="fill" style="width:100%"></div></div><span class="n">3 / 3</span></div>
+      <div class="bar-row"><span>Phase 4 오케스트레이터</span><div class="track"><div class="fill" style="width:100%"></div></div><span class="n">7 / 7</span></div>
+      <div class="bar-row"><span>Phase 5 평가·추적</span><div class="track"><div class="fill" style="width:100%"></div></div><span class="n">4 / 4</span></div>
+      <div class="bar-row"><span>Phase 6 UI·보안 점검</span><div class="track"><div class="fill" style="width:75%"></div></div><span class="n">3 / 4</span></div>
     </div>
   </section>
 
   <section class="card">
-    <div class="tag">Checklist</div>
-    <h2>Every tracked item and how to verify it</h2>
-    <p class="lens">The item cell takes the entity color. The kind column names the shape the item would have in the diagrams. The last column is the evidence.</p>
+    <div class="tag">체크리스트</div>
+    <h2>추적 항목 전체와 확인 방법</h2>
+    <p class="lens">항목 칸의 색은 부품을, 종류 칸은 그림에서의 모양을, 마지막 칸은 근거를 뜻합니다.</p>
     <table>
-      <tr><th>Phase</th><th>Item</th><th>Kind</th><th>Status</th><th>Evidence</th></tr>
-      <tr><td>0</td><td class="c7">Users and first question type</td><td>Decision</td><td><span class="sb">✓ Done</span></td><td>Teachers and curriculum designers; prerequisite lookup first</td></tr>
-      <tr><td>0</td><td class="c1">Schema discovered and accepted</td><td>Data store</td><td><span class="sb">✓ Done</span></td><td>Masterplan section 9; counts match live DB</td></tr>
-      <tr><td>0</td><td class="c2">Models chosen</td><td>Config value</td><td><span class="sb">✓ Done</span></td><td><code>qwen3:14b</code>, <code>qwen3-embedding:0.6b</code></td></tr>
-      <tr><td>0</td><td class="c7">Tool layer in-process first</td><td>Decision</td><td><span class="sb">✓ Done</span></td><td>Decisions log</td></tr>
-      <tr><td>1</td><td class="c6">Repo skeleton, config, <code>.env.example</code></td><td>Config value</td><td><span class="sb">✓ Done</span></td><td><code>common/settings.py</code></td></tr>
-      <tr><td>1</td><td class="c1">Docker Compose with Neo4j</td><td>Service</td><td><span class="sb">✓ Done</span></td><td><code>lcrag-neo4j</code> healthy on 7688. Open WebUI is a profile only, Langfuse deferred</td></tr>
-      <tr><td>1</td><td class="c4">Read-only Neo4j access with timeouts</td><td>Script</td><td><span class="sb">✓ Done</span></td><td>Server refuses <code>CREATE</code> in read mode</td></tr>
-      <tr><td>1</td><td class="c1">KG loaded into own volume</td><td>Data store</td><td><span class="sb">✓ Done</span></td><td>315,434 nodes, 551,058 relationships</td></tr>
-      <tr><td>1</td><td class="c2">Ollama running, both models pulled</td><td>Service</td><td><span class="sb">✓ Done</span></td><td>Embedding dimension 1024</td></tr>
-      <tr><td>1</td><td class="c6">Healthcheck and unit tests</td><td>Script</td><td><span class="sb">✓ Done</span></td><td><code>make health</code> 5 of 5 pass; 39 tests pass</td></tr>
-      <tr><td>2</td><td class="c3">Idempotent ingest script</td><td>Script</td><td><span class="sb">✓ Done</span></td><td>Rerun embedded 0 nodes and still passed; 49 tests pass</td></tr>
-      <tr><td>2</td><td class="c3">Embed all nodes in batches</td><td>Script</td><td><span class="sb">✓ Done</span></td><td>All 12 labels embedded (small labels 37,194 nodes at about 70 per second; standards 276,729 in 6,008 s)</td></tr>
-      <tr><td>2</td><td class="c1">Vector index</td><td>Data store</td><td><span class="sb">✓ Done</span></td><td>12 cosine indexes ONLINE at dimension 1024</td></tr>
-      <tr><td>2</td><td class="c1">Full-text and unique-ID indexes</td><td>Data store</td><td><span class="sb">✓ Done</span></td><td><code>kg_search</code> ONLINE and unique constraints confirmed by validation</td></tr>
-      <tr><td>2</td><td class="c3">Model name and dimension stored in DB metadata</td><td>Config value</td><td><span class="sb">✓ Done</span></td><td><code>_IngestMeta</code> node; a model change is refused</td></tr>
-      <tr><td>3</td><td class="c5">Parameterized Cypher files</td><td>Data store</td><td><span class="sb">✓ Done</span></td><td><code>kg_tools/cypher/</code>: 8 files (get_node, find_by_code, search_fulltext, search_vector, get_neighbors, get_prerequisites, get_lesson_prerequisites, list_jurisdictions)</td></tr>
-      <tr><td>3</td><td class="c5">3 to 5 typed tools</td><td>Function</td><td><span class="sb">✓ Done</span></td><td><code>search_nodes</code> (hybrid vector + full-text), <code>get_node</code>, <code>find_standard_by_code</code>, <code>get_neighbors</code>, <code>get_prerequisites</code>, plus <code>get_lesson_prerequisites</code> and <code>list_jurisdictions</code> added in Phase 4</td></tr>
-      <tr><td>3</td><td class="c5">Tools tested on mocked and real Neo4j</td><td>Script</td><td><span class="sb">✓ Done</span></td><td>73 unit tests with fakes; 4 live tests on real Neo4j and Ollama pass; node IDs in every result</td></tr>
-      <tr><td>4</td><td class="c5">Five graph nodes with mocked-LLM tests</td><td>Function</td><td><span class="sb">✓ Done</span></td><td>Understand, Resolve, Retrieve, Synthesize, Verify (counted as 5 items); <code>tests/test_orchestrator.py</code> with scripted LLM and fake tools; run live on <code>qwen3:14b</code></td></tr>
-      <tr><td>4</td><td class="c5">LangGraph state machine</td><td>Service</td><td><span class="sb">✓ Done</span></td><td>Pydantic state; jurisdiction is asked when a code is ambiguous; Verify fails closed</td></tr>
-      <tr><td>4</td><td class="c5">FastAPI chat endpoint with streaming</td><td>Channel</td><td><span class="sb">✓ Done</span></td><td><code>orchestrator/api.py</code> verified with curl against a running <code>scripts.serve</code>: health, models, JSON answer, SSE stream, 422 on empty messages</td></tr>
-      <tr><td>5</td><td class="c7">Eval set, 20 to 50 per question type</td><td>Data store</td><td><span class="sb not">○ Not started</span></td><td><code>eval_set.jsonl</code></td></tr>
-      <tr><td>5</td><td class="c7">Eval runner and baseline</td><td>Script</td><td><span class="sb not">○ Not started</span></td><td><code>run_evals.py</code></td></tr>
-      <tr><td>5</td><td class="c7">Langfuse tracing</td><td>Service</td><td><span class="sb not">○ Not started</span></td><td>Span per node and tool call</td></tr>
-      <tr><td>5</td><td class="c7">Regression gate in CI</td><td>Script</td><td><span class="sb not">○ Not started</span></td><td>Baseline committed</td></tr>
-      <tr><td>6</td><td class="c7">Open WebUI wired to the orchestrator</td><td>Service</td><td><span class="sb not">○ Not started</span></td><td>OpenAI-compatible connection</td></tr>
-      <tr><td>6</td><td class="c4">Prompt-injection review</td><td>Decision</td><td><span class="sb not">○ Not started</span></td><td></td></tr>
-      <tr><td>6</td><td class="c4">Timeout, retry and secrets audit</td><td>Decision</td><td><span class="sb not">○ Not started</span></td><td></td></tr>
-      <tr><td>6</td><td class="c5">Decide on the agentic Retrieve loop</td><td>Decision</td><td><span class="sb not">○ Not started</span></td><td>Only from eval results</td></tr>
+      <tr><th>단계</th><th>항목</th><th>종류</th><th>상태</th><th>근거</th></tr>
+      <tr><td>0</td><td class="c7">사용자와 첫 질문 유형</td><td>결정</td><td><span class="sb">✓ 완료</span></td><td>교사·교육과정 설계자, 선수 지식 조회부터</td></tr>
+      <tr><td>0</td><td class="c1">스키마 파악과 승인</td><td>데이터 저장소</td><td><span class="sb">✓ 완료</span></td><td>masterplan 9절, 실제 DB 개수와 일치</td></tr>
+      <tr><td>0</td><td class="c2">모델 선택</td><td>설정값</td><td><span class="sb">✓ 완료</span></td><td><code>qwen3:14b</code>, <code>qwen3-embedding:0.6b</code></td></tr>
+      <tr><td>0</td><td class="c7">도구 계층을 먼저 프로세스 안에 둠</td><td>결정</td><td><span class="sb">✓ 완료</span></td><td>결정 기록</td></tr>
+      <tr><td>1</td><td class="c6">저장소 뼈대, 설정, <code>.env.example</code></td><td>설정값</td><td><span class="sb">✓ 완료</span></td><td><code>common/settings.py</code></td></tr>
+      <tr><td>1</td><td class="c1">Neo4j가 들어간 Docker Compose</td><td>서비스</td><td><span class="sb">✓ 완료</span></td><td><code>lcrag-neo4j</code> 7688에서 정상. Open WebUI와 Langfuse는 별도 compose 프로필</td></tr>
+      <tr><td>1</td><td class="c4">제한 시간이 있는 읽기 전용 Neo4j 접근</td><td>스크립트</td><td><span class="sb">✓ 완료</span></td><td>읽기 모드에서 서버가 <code>CREATE</code>를 거부</td></tr>
+      <tr><td>1</td><td class="c1">KG를 자체 볼륨에 적재</td><td>데이터 저장소</td><td><span class="sb">✓ 완료</span></td><td>315,434 노드, 551,058 관계</td></tr>
+      <tr><td>1</td><td class="c2">Ollama 실행, 모델 두 개 받음</td><td>서비스</td><td><span class="sb">✓ 완료</span></td><td>임베딩 차원 1024</td></tr>
+      <tr><td>1</td><td class="c6">헬스체크와 단위 테스트</td><td>스크립트</td><td><span class="sb">✓ 완료</span></td><td><code>make health</code> 5/5 통과</td></tr>
+      <tr><td>2</td><td class="c3">여러 번 돌려도 같은 결과인 ingest</td><td>스크립트</td><td><span class="sb">✓ 완료</span></td><td>다시 돌려도 0개 임베딩, 검증 통과</td></tr>
+      <tr><td>2</td><td class="c3">전체 노드 배치 임베딩</td><td>스크립트</td><td><span class="sb">✓ 완료</span></td><td>12개 라벨 전부, 표준 276,729개는 6,008초</td></tr>
+      <tr><td>2</td><td class="c1">벡터 인덱스</td><td>데이터 저장소</td><td><span class="sb">✓ 완료</span></td><td>코사인 인덱스 12개 ONLINE, 1024차원</td></tr>
+      <tr><td>2</td><td class="c1">전문 검색·고유 ID 인덱스</td><td>데이터 저장소</td><td><span class="sb">✓ 완료</span></td><td><code>kg_search</code> ONLINE, 검증으로 확인</td></tr>
+      <tr><td>2</td><td class="c3">모델 이름·차원을 DB 메타에 기록</td><td>설정값</td><td><span class="sb">✓ 완료</span></td><td><code>_IngestMeta</code> 노드, 모델이 바뀌면 거부</td></tr>
+      <tr><td>3</td><td class="c5">매개변수화된 Cypher 파일</td><td>데이터 저장소</td><td><span class="sb">✓ 완료</span></td><td><code>kg_tools/cypher/</code> 안의 파일들 (노드 조회, 코드 찾기, 검색, 이웃, 선수 지식, 수업 근거 등)</td></tr>
+      <tr><td>3</td><td class="c5">타입 있는 도구</td><td>함수</td><td><span class="sb">✓ 완료</span></td><td><code>search_nodes</code>, <code>get_node</code>, <code>find_standard_by_code</code>, <code>get_neighbors</code>, <code>get_prerequisites</code>, <code>get_lesson_prerequisites</code>, <code>get_lesson_content</code>, <code>list_jurisdictions</code></td></tr>
+      <tr><td>3</td><td class="c5">가짜 DB와 실제 Neo4j 양쪽에서 테스트</td><td>스크립트</td><td><span class="sb">✓ 완료</span></td><td>단위 테스트 + 실제 Neo4j·Ollama 라이브 테스트, 모든 결과에 노드 ID</td></tr>
+      <tr><td>4</td><td class="c5">5개 노드와 모의 LLM 테스트</td><td>함수</td><td><span class="sb">✓ 완료</span></td><td>Understand, Resolve, Retrieve, Synthesize, Verify (5개 항목으로 셈)</td></tr>
+      <tr><td>4</td><td class="c5">LangGraph 상태 머신</td><td>서비스</td><td><span class="sb">✓ 완료</span></td><td>모호한 코드는 관할을 되묻고, Verify는 실패하면 닫힘(fail-closed)</td></tr>
+      <tr><td>4</td><td class="c5">스트리밍 FastAPI 채팅 엔드포인트</td><td>통로</td><td><span class="sb">✓ 완료</span></td><td><code>orchestrator/api.py</code>, curl로 health·models·JSON·SSE·422 확인</td></tr>
+      <tr><td>5</td><td class="c7">평가 세트 (유형별 20~50개)</td><td>데이터 저장소</td><td><span class="sb">✓ 완료</span></td><td><code>evals/eval_set.jsonl</code>, 소유자가 승인한 51개</td></tr>
+      <tr><td>5</td><td class="c7">평가 러너와 기준선</td><td>스크립트</td><td><span class="sb">✓ 완료</span></td><td><code>python -m scripts.run_evals</code>, <code>evals/baseline.json</code></td></tr>
+      <tr><td>5</td><td class="c7">Langfuse 추적</td><td>서비스</td><td><span class="sb">✓ 완료</span></td><td>노드·도구 호출마다 span, 키가 없으면 아무 일도 안 함</td></tr>
+      <tr><td>5</td><td class="c7">회귀 게이트</td><td>스크립트</td><td><span class="sb">✓ 완료</span></td><td>지표가 기준선보다 나빠지면 종료 코드 1. 로컬 스크립트이며 CI에는 아직 연결 안 됨</td></tr>
+      <tr><td>6</td><td class="c7">Open WebUI를 오케스트레이터에 연결</td><td>서비스</td><td><span class="sb">✓ 완료</span></td><td><code>docker compose --profile ui up -d open-webui</code>, :3000</td></tr>
+      <tr><td>6</td><td class="c4">프롬프트 인젝션 점검</td><td>결정</td><td><span class="sb">✓ 완료</span></td><td>7개 공격 시나리오 모두 안전하게 처리</td></tr>
+      <tr><td>6</td><td class="c4">제한 시간·재시도·비밀값 점검</td><td>결정</td><td><span class="sb">✓ 완료</span></td><td>git 기록과 추적 파일에 비밀값 없음, 포트는 모두 루프백</td></tr>
+      <tr><td>6</td><td class="c5">에이전트식 Retrieve 도입 여부 결정</td><td>결정</td><td><span class="sb not">○ 시작 전</span></td><td>평가 결과를 보고 나서 결정</td></tr>
     </table>
   </section>
 
   <section class="card">
-    <div class="tag">Worked example (planned)</div>
-    <h2>One question traced through the finished system</h2>
-    <p class="lens">This shows what the unwritten parts will do. The Cypher is a sketch. The direction of <code>buildsTowards</code> has to be checked against real data in Phase 3.</p>
+    <div class="tag">체크리스트 밖 추가 작업</div>
+    <h2>Phase 6 이후에 한 일과 앞으로 할 일</h2>
+    <p class="lens">처음 계획에는 없던 일들입니다. 위의 33개에는 포함하지 않았습니다.</p>
     <table>
-      <tr><th>Step</th><th>Input (type)</th><th>Output (type)</th><th>Status</th></tr>
-      <tr><td class="c5">Understand</td><td>"What should students know before this standard?" (string)</td><td><code>{"intent": "prerequisites", "entity": "…"}</code> (map)</td><td><span class="sb">✓ Phase 4</span></td></tr>
-      <tr><td class="c2">Embed</td><td>Entity text (string)</td><td>float[1024]</td><td><span class="sb">✓ Ollama ready</span></td></tr>
-      <tr><td class="c1">Resolve</td><td>float[1024]</td><td>One <code>StandardsFrameworkItem</code> identifier (string)</td><td><span class="sb">✓ Vectors ready</span></td></tr>
-      <tr><td class="c4">Guard</td><td>Cypher text and params</td><td>Allowed or rejected (flag)</td><td><span class="sb">✓ Done</span></td></tr>
-      <tr><td class="c1">Retrieve</td><td>Identifier (string)</td><td>Earlier standards, <code>{id, code}[]</code></td><td><span class="sb">✓ Phase 3 tool</span></td></tr>
-      <tr><td class="c5">Synthesize and Verify</td><td>Retrieved rows only</td><td>Answer citing each identifier, or "not found in the KG"</td><td><span class="sb">✓ Phase 4</span></td></tr>
-    </table>
-    <pre class="code"><code>MATCH (p:StandardsFrameworkItem)-[:buildsTowards*1..4]->(s:StandardsFrameworkItem {identifier: $id})
-RETURN DISTINCT p.identifier, p.statementCode LIMIT 50</code></pre>
-  </section>
-
-  <section class="card">
-    <div class="tag">Analogy</div>
-    <h2>A university reference library</h2>
-    <p class="lens">The same parts as everyday things. Colors match the key at the top.</p>
-    <table>
-      <tr><th>Project part</th><th>Library equivalent</th><th>Why it fits</th></tr>
-      <tr><td class="c1">Neo4j with the KG</td><td>The archive and its card catalog</td><td>Holds every record and how records link</td></tr>
-      <tr><td class="c4">Cypher guard and read-only reader</td><td>Glass cases with no handle</td><td>Visitors can look but never change anything</td></tr>
-      <tr><td class="c2">Ollama</td><td>A librarian who reads and writes</td><td>Understands questions and drafts answers</td></tr>
-      <tr><td class="c3">Ingest and embeddings</td><td>A cataloguer adding meaning-based index cards</td><td>Lets you find a book by what it is about</td></tr>
-      <tr><td class="c5">KG tools and orchestrator</td><td>Lookup forms and the reference desk procedure</td><td>Fixed steps every time: understand, find, answer, check</td></tr>
-      <tr><td class="c6">Config, healthcheck, tests</td><td>The building manager's checklist</td><td>Confirms the lights, doors and heating work before opening</td></tr>
-      <tr><td class="c7">Evals, Langfuse, Open WebUI</td><td>Inspector, visitor log and front desk</td><td>Measure quality, record what happened, greet visitors</td></tr>
+      <tr><th>작업</th><th>상태</th><th>내용</th></tr>
+      <tr><td class="c5">수업(lesson) 근거 강화</td><td><span class="sb">✓ 완료</span></td><td>정렬된 표준과 하위 수업을 근거로 가져와 제목 지어내기를 막음 (커밋 <code>be41289</code>)</td></tr>
+      <tr><td class="c5">대화체 답변과 감사 로그</td><td><span class="sb">✓ 완료</span></td><td>첫 문장에서 대상 [1] 인용, 화면에 감사 로그 표시 (<code>ORCH_SHOW_AUDIT</code>)</td></tr>
+      <tr><td class="c5">읽기 쉬운 출처와 정렬 표준 대체 경로</td><td><span class="sb">✓ 완료</span></td><td>"[n] 코드 — 이름 (주, 학년)" 형식, 선수 지식이 없으면 정렬된 표준으로 대체</td></tr>
+      <tr><td class="c5">잡담 응답과 진행 상황 스트리밍</td><td><span class="sb">✓ 완료</span></td><td>잡담은 짧은 인사와 안내만, 단계별 진행 문장을 스트리밍 (커밋 <code>169727c</code>)</td></tr>
+      <tr><td class="c5">턴 메모리 (후속 질문 이어가기)</td><td><span class="sb part">◐ 작업 중</span></td><td><code>common/memory.py</code>, <code>orchestrator/turn_memory.py</code>와 테스트 추가 중. 아직 커밋 전</td></tr>
+      <tr><td class="c7">Open WebUI에서 진행 문장이 어떻게 보이는지 확인</td><td><span class="sb not">○ 시작 전</span></td><td>소유자가 화면에서 직접 확인</td></tr>
+      <tr><td class="c6">DGX Spark로 이전 (vLLM)</td><td><span class="sb not">○ 보류</span></td><td>소유자 결정으로 뒤로 미룸. 덤프는 이미 Spark에 복사됨</td></tr>
     </table>
   </section>
 
   <section class="card">
-    <div class="tag">Check yourself</div>
-    <h2>Can you read the tracker?</h2>
-    <details><summary>A dotted-border cylinder in blue. What is it?</summary><p>Data at rest (cylinder) in the knowledge graph entity (blue) that is next up (thick dotted border), such as the vector index.</p></details>
-    <details><summary>Why can't the system answer questions by meaning yet, even though Neo4j and Ollama both run?</summary><p>The embeddings, indexes and the retrieval tools (Phase 3) exist, but the orchestrator (Phase 4) that understands a question, calls the tools and writes a cited answer is now built (Phase 4); only the live curl check of its HTTP endpoint and evals remain.</p></details>
-    <details><summary>Which package is the only one allowed to write to Neo4j?</summary><p><code>ingest</code>. It alone uses the admin credentials, and a test fails if any other module references them.</p></details>
+    <div class="tag">비유</div>
+    <h2>대학 참고 도서관</h2>
+    <p class="lens">같은 부품을 일상의 것에 빗댄 표입니다. 색은 맨 위의 범례와 같습니다.</p>
+    <table>
+      <tr><th>프로젝트 부품</th><th>도서관에서는</th><th>왜 어울리나</th></tr>
+      <tr><td class="c1">KG가 들어 있는 Neo4j</td><td>서고와 카드 목록</td><td>모든 기록과 기록 사이의 연결을 가지고 있음</td></tr>
+      <tr><td class="c4">Cypher 가드와 읽기 전용 리더</td><td>손잡이 없는 유리 진열장</td><td>볼 수는 있지만 바꿀 수는 없음</td></tr>
+      <tr><td class="c2">Ollama</td><td>읽고 쓰는 사서</td><td>질문을 이해하고 답을 씀</td></tr>
+      <tr><td class="c3">ingest와 임베딩</td><td>뜻 기준 색인 카드를 만드는 분류 담당</td><td>무엇에 관한 책인지로 찾을 수 있게 함</td></tr>
+      <tr><td class="c5">KG 도구와 오케스트레이터</td><td>신청 양식과 안내 데스크 절차</td><td>매번 같은 순서: 이해, 찾기, 답하기, 검사</td></tr>
+      <tr><td class="c6">설정, 헬스체크, 테스트</td><td>건물 관리자의 점검표</td><td>문 열기 전에 전등·문·난방을 확인</td></tr>
+      <tr><td class="c7">평가, Langfuse, Open WebUI</td><td>감사관, 방문 기록부, 안내 데스크</td><td>품질을 재고, 일어난 일을 기록하고, 방문자를 맞이함</td></tr>
+    </table>
   </section>
 </main>
 

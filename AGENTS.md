@@ -14,6 +14,14 @@ Adding a new feature must be easy and must not mean rewriting existing code.
 - Before building anything, ask: can this be added without touching existing modules? If not, redesign first and raise it with the owner.
 
 <!-- PROGRESS:START -->
+## Diagram rule: use Archify (owner decision, 2026-12-02)
+Every new diagram in this project is drawn with Archify (`github.com/tt-a1i/archify`), not hand-written Mermaid.
+- Local copy (outside the repo, pinned at `3dccf81`): `~/.local/share/archify`. If missing: `git clone --depth 1 https://github.com/tt-a1i/archify.git ~/.local/share/archify`. Do NOT install it globally and do not run its `npx skills add`.
+- Read `~/.local/share/archify/archify/SKILL.md` first. Write a JSON candidate in the session scratchpad, then run from a scratch folder (not the repo): `ARCHIFY_UPDATE_CHECK_DISABLED=1 node ~/.local/share/archify/archify/bin/archify.mjs finalize <type> candidate.json out.html --quality showcase --json`. A rerun on the same output path needs `--out-dir <folder>/review-<n>`.
+- Types: architecture, workflow, sequence, dataflow, lifecycle, erd, tree, class, timeline, waterfall. Set `meta.locale`, `meta.feedback_links: false`, and legend labels in the page language. Look at the result in a browser before reporting it.
+- Outputs go in `docs/archify-diagrams/` (one HTML, tabs allowed). Archify draws no per-node build status, so the progress tracker (`docs/tracker.html`) still uses Mermaid until the owner decides otherwise.
+- Existing Mermaid diagrams are left as they are; convert one only when it is edited.
+
 ## Progress log
 
 ### Current state
