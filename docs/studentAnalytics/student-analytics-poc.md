@@ -41,7 +41,7 @@ So analytics work for every standard, but KG prerequisites exist only for about 
 Checked read-only on `nvsyn-postgres` and in `demo-synthetic-database/DATA_SHAPE.md`.
 | Fact | Effect on the plan |
 |---|---|
-| Section names repeat: 122 of 248 section rows share a name with another section (e.g. `Algebra 1 (3)` is section 25, teacher Smith0010, and section 149, teacher Smith0057, in the other school) | A section name alone is not enough: section lookup needs its own "which one?" step (new in A2) |
+| Section names repeat: there are 122 distinct names and all 248 section rows share their name with another class (corrected after POC 2) (e.g. `Algebra 1 (3)` is section 25, teacher Smith0010, and section 149, teacher Smith0057, in the other school) | A section name alone is not enough: section lookup needs its own "which one?" step (new in A2) |
 | A co-taught section is one row per teacher (`source_id` such as `gen:HS1-ALG1:1:T0010`). Mastery is stored under one row only: section 22 has 168 `Current` rows, its co-teacher's section 23 has 0 | Looking up the co-teacher's row gives an empty summary; A2/A3 must map to the shared class |
 | No `school_id` on sections or courses | Tell two same-name sections apart by teacher name |
 | Snapshots are cumulative from the first school day: `2026-27 MP1` (2026-11-13), `2026-27 MP2` (2027-01-29), `Current` (2027-02-12) | A "trend" is three cumulative points, not per-period scores; answers must say "cumulative" and give the date |
@@ -79,7 +79,7 @@ Checked read-only on `nvsyn-postgres` and in `demo-synthetic-database/DATA_SHAPE
 |---|---|---|---|
 | C1 | Understand recognises the questions | Add the 3 question types and the section/student fields; run about 15 student questions plus about 10 of today's curriculum questions | Right intent and name in at least 14 of 15; no curriculum question routed to the student path; names copied, never completed |
 | C2 | A new branch in the pipeline | Today Retrieve and the graph wiring (`orchestrator/graph.py`) assume a KG target. Student questions need their own path: Understand -> resolve student/section -> fetch analytics -> Synthesize -> Verify | A design the owner approves that adds this path without editing Retrieve (modular rule) |
-| C3 | The model reports numbers correctly | Give `qwen3:14b` a table of numbers already formatted by code (e.g. `77.6%`, with snapshot name and date); ask for a teacher-friendly summary | No invented, rounded or changed numbers in 10 runs; a number check (every number in the answer appears in the evidence) catches a planted wrong number |
+| C3 | The model reports numbers correctly | Give `qwen3:14b` a table of numbers already formatted by code (e.g. `77.6%`, with snapshot name and date); ask for a teacher-friendly summary | No invented, rounded or changed numbers in 10 runs; a number check (every number in the answer appears in the evidence) catches a planted wrong number; every code-written note survives |
 | C4 | Speed | Time a full question | Measured and reported, not a blocker: the video is recorded, so waits can be cut in editing. Aim for under about 15 s so recording is not tedious |
 
 #### D. Demo
@@ -110,6 +110,15 @@ B1 and B2 come back after the demo; the C2 design leaves a slot for the KG prere
 2. **Langfuse: content capture fully off during the demo** (`LANGFUSE_CAPTURE_CONTENT=false` for every question, curriculum ones included). Timings and sizes are still recorded. Masking only the student steps is not done, because Understand sees the student's name before the route is known. This is separate from the audit log (`ORCH_SHOW_AUDIT`), which is shown in the chat, is never sent to Langfuse, and is not changed by this decision; whether it appears in the video is decided in D1.
 3. **Postgres access stays simple: psycopg 3, fixed read-only SQL, no ORM, no async.** Access is limited to simple reads now and no wider use is planned. The library stays behind the student-data Protocol.
 
+### Owner decisions after POC A (2026-12-04)
+Concerns from POC 1-4 and their fixes: [POC-A-concerns-plan.md](POC-A-concerns-plan.md). Decided as recommended:
+1. **Mastery bands:** mastered at or above 0.8, near 0.6 to 0.8, not yet below 0.6. Weakest-first order is unchanged; only the labels use the bands.
+2. **Broad names:** more than 5 matching students -> "N students match; please give the full name or id" instead of a list.
+3. **One skill, two codes** (`A.REI.3` / `A.REI.B.3`): keep both rows and add a note found from the "(earlier code)" description; merging waits for B1.
+4. **Little evidence:** a standard based on fewer than 3 questions gets a fixed "little evidence" note.
+
+These notes, plus "cumulative since the first school day" with snapshot dates, "nothing new assessed since MP2", full and partial side by side, the standard description in place of the empty question text, and "no assessments recorded" for empty classes, are written by code into the evidence (C2 design) and checked in C3.
+
 ### Status
 | # | Status |
 |---|---|
@@ -119,7 +128,8 @@ B1 and B2 come back after the demo; the C2 design leaves a slot for the KG prere
 | A6 | **PASS** (2026-12-04, [result](POC4-result.md)): answer kinds read correctly (all 42,481 Current scores explained by the reading, 0 exceptions; no `(no credit)` values exist in this data); per-question table for Algebra 1 Quiz 2 matches an independent tally; most-missed questions per standard work. Gap: questions have no text (placeholders), so reteach can name questions but not their content; S.ID.B.6 rests on 1 question |
 | B1 | deferred until after the demo (baseline: 63/121 match) |
 | B2 | deferred until after the demo (partly checked: 20 codes have prerequisites through alignment) |
-| C1-C4 | not started |
+| C1, C3, C4 | not started |
+| C2 | **approved** (2026-12-04): [C2-design.md](C2-design.md); open questions 1-5 decided as recommended. Next: build step 1 (live check of the earlier-code twin rule and the per-student missed-questions query) |
 | D1-D2 | not started |
 
 ---
@@ -160,7 +170,7 @@ B1 and B2 come back after the demo; the C2 design leaves a slot for the KG prere
 `nvsyn-postgres` 읽기 전용 조회와 `demo-synthetic-database/DATA_SHAPE.md`로 확인했습니다.
 | 사실 | 계획에 주는 영향 |
 |---|---|
-| 반 이름이 겹침: 반 248행 중 122행이 다른 반과 이름이 같음 (예: `Algebra 1 (3)`는 25번 반(교사 Smith0010)과 다른 학교의 149번 반(교사 Smith0057)) | 반 이름만으로는 부족: 반 찾기에도 "어느 반인가요?" 단계가 필요 (A2에 추가) |
+| 반 이름이 겹침: 서로 다른 이름은 122개이고, 반 248행 모두 다른 수업과 이름이 같음 (POC 2 이후 수정) (예: `Algebra 1 (3)`는 25번 반(교사 Smith0010)과 다른 학교의 149번 반(교사 Smith0057)) | 반 이름만으로는 부족: 반 찾기에도 "어느 반인가요?" 단계가 필요 (A2에 추가) |
 | 공동 수업 반은 교사마다 한 행 (`source_id` 예: `gen:HS1-ALG1:1:T0010`). 숙달도는 한 행에만 저장됨: 22번 반은 `Current` 행 168개, 공동 교사의 23번 반은 0개 | 공동 교사의 행으로 찾으면 요약이 비어 있음; A2/A3에서 같은 수업으로 연결해야 함 |
 | 반과 과목에 `school_id`가 없음 | 이름이 같은 두 반은 교사 이름으로 구분 |
 | 스냅샷은 학년 첫날부터 누적: `2026-27 MP1` (2026-11-13), `2026-27 MP2` (2027-01-29), `Current` (2027-02-12) | "추이"는 누적값 3개이지 구간별 점수가 아님; 답변에 "누적"과 날짜를 밝혀야 함 |
@@ -198,7 +208,7 @@ B1 and B2 come back after the demo; the C2 design leaves a slot for the KG prere
 |---|---|---|---|
 | C1 | Understand가 질문을 인식 | 질문 유형 3개와 반/학생 필드 추가; 학생 질문 약 15개와 현재 교육과정 질문 약 10개 실행 | 15개 중 14개 이상에서 의도와 이름이 맞음; 교육과정 질문이 학생 경로로 가지 않음; 이름은 그대로 복사하고 완성하지 않음 |
 | C2 | 파이프라인의 새 분기 | 현재 Retrieve와 그래프 연결(`orchestrator/graph.py`)은 KG 대상을 전제로 함. 학생 질문은 별도 경로 필요: Understand -> 학생/반 확인 -> 분석 조회 -> Synthesize -> Verify | Retrieve를 수정하지 않고 이 경로를 추가하는 설계를 오너가 승인 (모듈화 규칙) |
-| C3 | 모델이 숫자를 정확히 전달 | 코드가 이미 형식을 맞춘 숫자 표(예: `77.6%`, 스냅샷 이름과 날짜 포함)를 `qwen3:14b`에 주고 교사용 요약 요청 | 10회 실행에서 지어내거나 반올림하거나 바뀐 숫자 없음; 숫자 확인(답변의 모든 숫자가 근거에 있음)이 일부러 넣은 틀린 숫자를 잡아냄 |
+| C3 | 모델이 숫자를 정확히 전달 | 코드가 이미 형식을 맞춘 숫자 표(예: `77.6%`, 스냅샷 이름과 날짜 포함)를 `qwen3:14b`에 주고 교사용 요약 요청 | 10회 실행에서 지어내거나 반올림하거나 바뀐 숫자 없음; 숫자 확인(답변의 모든 숫자가 근거에 있음)이 일부러 넣은 틀린 숫자를 잡아냄; 코드가 쓴 안내가 모두 남음 |
 | C4 | 속도 | 질문 하나 전체 시간 측정 | 측정해서 기록하되 막는 조건은 아님: 녹화 영상이라 기다리는 시간은 편집에서 자를 수 있음. 녹화가 지루하지 않게 약 15초 이하를 목표로 함 |
 
 #### D. 데모
@@ -229,6 +239,15 @@ B1과 B2는 데모 후에 다시 합니다. C2 설계에 KG 선수 학습 단계
 2. **Langfuse: 데모 동안 내용 기록 완전히 끔** (교육과정 질문을 포함한 모든 질문에 `LANGFUSE_CAPTURE_CONTENT=false`). 시간과 크기는 계속 기록됩니다. Understand가 경로가 정해지기 전에 학생 이름을 보기 때문에, 학생 단계만 가리는 방식은 쓰지 않습니다. 이것은 감사 로그(`ORCH_SHOW_AUDIT`)와 별개입니다. 감사 로그는 채팅 화면에 보이고 Langfuse로 보내지지 않으며, 이 결정으로 바뀌지 않습니다. 영상에 보일지는 D1에서 정합니다.
 3. **Postgres 접근은 단순하게: psycopg 3, 고정된 읽기 전용 SQL, ORM 없음, async 없음.** 지금은 단순한 조회만 하고 앞으로도 넓힐 계획이 없습니다. 라이브러리는 학생 데이터 Protocol 뒤에 둡니다.
 
+### POC A 이후 오너 결정 사항 (2026-12-04)
+POC 1-4의 우려와 해결: [POC-A-concerns-plan.md](POC-A-concerns-plan.md#한국어). 추천대로 결정:
+1. **숙달도 구간:** 0.8 이상 숙달, 0.6-0.8 근접, 0.6 미만 미달. 약한 순 정렬은 그대로이고 이름표에만 구간을 씀.
+2. **넓은 이름:** 일치하는 학생이 5명 초과면 목록 대신 "N명이 일치합니다. 전체 이름이나 ID를 알려 주세요".
+3. **한 기술의 두 코드** (`A.REI.3` / `A.REI.B.3`): 두 행을 그대로 두고 "(earlier code)" 설명으로 찾은 안내 추가; 합치기는 B1에서.
+4. **근거 적음:** 문항 3개 미만에 근거한 성취기준에는 "근거 적음" 고정 안내.
+
+이 안내들과 함께 "학년 첫날부터 누적"(스냅샷 날짜 포함), "MP2 이후 새 평가 없음", 완전 정답과 부분 점수 나란히, 빈 문항 본문 대신 성취기준 설명, 빈 반에는 "기록된 평가 없음"을 코드가 근거에 써 넣고 (C2 설계), C3에서 확인합니다.
+
 ### 상태
 | # | 상태 |
 |---|---|
@@ -238,5 +257,6 @@ B1과 B2는 데모 후에 다시 합니다. C2 설계에 KG 선수 학습 단계
 | A6 | **통과** (2026-12-04, [결과](POC4-result.md#한국어)): 답 종류를 올바르게 읽음 (Current 점수 42,481개 모두 설명됨, 예외 0; 이 데이터에는 `(no credit)` 값 없음); Algebra 1 Quiz 2 문항별 표가 독립 집계와 일치; 성취기준별 가장 많이 틀린 문항 작동. 빈틈: 문항 내용이 없음(자리표시자) → 다시 가르칠 것은 문항 번호만 말할 수 있음; S.ID.B.6은 문항 1개에 기반 |
 | B1 | 데모 후로 보류 (기준: 121개 중 63개 일치) |
 | B2 | 데모 후로 보류 (일부 확인: 20개 코드가 정렬을 통해 선수 학습 보유) |
-| C1-C4 | 시작 전 |
+| C1, C3, C4 | 시작 전 |
+| C2 | **승인** (2026-12-04): [C2-design.md](C2-design.md#한국어-요약); 질문 1-5 추천대로 결정. 다음: 구현 1단계 (예전 코드 짝 규칙과 학생별 틀린 문항 쿼리를 실제 데이터로 확인) |
 | D1-D2 | 시작 전 |

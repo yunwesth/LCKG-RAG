@@ -277,3 +277,15 @@ Four Korean diagrams (architecture, workflow, sequence, dataflow) generated with
 - Answer kinds: full (key or 'Full credit'), partial ('... (partial credit)'), no credit ('... (no credit)', absent in this data), no response, wrong. All 42,481 Current results: score = letter points + the point-scored question's share, consistent with the kind in every case (0 exceptions).
 - Algebra 1 Quiz 2 (assessment 178) per-question SQL table equals a Python tally from raw JSON. Most-missed for section 25: S.ID.B.6 has a single question (78.3%); A.REI.B.3 has 11, lowest Quiz 2 Q13 (66.7%, point-scored, 8 partial).
 - Demo gap: all 20,254 `question_text` are placeholders and `answer_*_text` are NULL, so reteach answers can cite question numbers and wrong-answer letters but not content. Next: C2 design draft (owner approval), then C1 + C3.
+
+#### 2026-12-04 (night 6) — POC A concerns collected, fix plan proposed
+- `docs/studentAnalytics/POC-A-concerns-plan.md` (EN + KO): concerns from POC 1-4 grouped into plan error, answer notes, lookup rules, settings, untestable paths; owner decisions D1-D4. Waiting for owner review; nothing applied.
+
+#### 2026-12-04 (night 7) — D1-D4 decided, checklist updated
+- Mastery bands, broad-name cut-off (>5), two-code note, little-evidence (<3 questions) recorded in the checklist (EN + KO); data-fact row corrected; C3 also checks that code-written notes survive. Next: C2 design draft.
+
+#### 2026-12-04 (night 8) — C2 design draft
+- `docs/studentAnalytics/C2-design.md` written with `ecc:planner` (claims about the code rechecked by hand). Waiting for owner approval and answers to open questions 1-5.
+
+#### 2026-12-04 (night 9) — C2 design approved
+- Owner approved the C2 design; open questions 1-5 decided as recommended. `C2-design.md` and the checklist updated (EN + KO). Next: build step 1 (live checks), then the build with tests first.
