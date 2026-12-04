@@ -225,10 +225,55 @@ Four Korean diagrams (architecture, workflow, sequence, dataflow) generated with
 - Owner wants a second agent tool that reads student data (synthetic nv-live Postgres) and gives teachers analytics. Decisions: user = teacher; answers about one named student allowed; Langfuse content capture off; no access control for the POC (keep student access behind one Protocol).
 - Read-only measurement: 121 distinct standard codes in `mastery.standards`; 63 match KG New Jersey `statementCode` (after stripping a `9-12.` style prefix); 0 have their own `buildsTowards`; 20 (all HS math) get prerequisites via `hasStandardAlignment` to a Multi-State standard; 58 not in the KG.
 - Design gap found: `orchestrator/retrieve.py` and the graph wiring (`graph.py`, understand -> resolve -> retrieve) assume a KG target, so student questions need a new branch; must be designed without editing Retrieve (owner approval, POC C2).
-- Wrote `docs/student-analytics-poc.md` (English + Korean): POCs A1-A6 (data), B1-B2 (KG link), C1-C4 (agent), D1-D2 (demo), order and status. No code changed.
+- Wrote `docs/studentAnalytics/student-analytics-poc.md` (English + Korean): POCs A1-A6 (data), B1-B2 (KG link), C1-C4 (agent), D1-D2 (demo), order and status. No code changed.
 - Archify diagrams (same day): `docs/archify-diagrams/student-analytics.html` (2 tabs: full structure with the planned student branch; student tool workflow), candidates `student-analytics-overview.candidate.json` and `student-analytics-flow.candidate.json`. All Archify gates pass; overview has one remaining crossing (dashed "weak codes" over "draft"). Checked by screenshot in headless Chrome. Logged in `docs/MultiReps.md`.
 - Tracking sync (same day): `docs/tracker.html` updated (turn memory marked done and committed, Resolve ask/suggestions/index row added, student analytics row "설계 중", summary line dated 2026-12-04); `CLAUDE.md` Current state now leads with the student analytics track; `AGENTS.md` re-synced from `CLAUDE.md`. `docs/progress.ko.md` left as is (translation, regenerated only on request); `docs/masterplan.md` not changed (adding the new track to the plan needs owner OK).
 
 #### 2026-12-04 (evening) — Understand step diagram (Archify)
 - Added `docs/archify-diagrams/understand-step.html` (+ `understand-step.candidate.json`): one workflow diagram of the current Understand node (`orchestrator/understand.py`): turn selection and defang, prompt, schema-forced Ollama call, parse/validate with fail-closed fallback, and routing to chat or Resolve. All Archify gates pass; viewed in Chrome. Untracked, not committed.
 - Added `docs/archify-diagrams/student-understand-step.html` (+ candidate): the PROPOSED Understand for the student analytics tool (not approved, not built). It extends today's step with 3 intents and section/student name fields and routes student intents to a planned 'Resolve who' step. Open decisions: names (C1), extend vs separate classifier, C2 path.
+
+#### 2026-12-04 (evening 2) — Student analytics POC plan: A -> C -> D, B deferred
+- Owner decision: demo version skips B (KG link) until after the demo. `docs/studentAnalytics/student-analytics-poc.md` updated in both languages with an 'Order and groups' table showing which POCs run together. In the demo, the reteach question uses the weakest standards and most-missed questions (A6) only.
+
+#### 2026-12-04 (night) — POC A1 passed: read-only access as `app_reader`
+- The `app_reader` role did not exist yet (only schema + data had been loaded). Created it with the repo's own `demo-synthetic-database/stack/roles.sql` (password = `run.sh` default for `SYN_APP_READER_PASSWORD`; grants USAGE + SELECT on `canvas_sync`, `mastery`). Undo: `DROP OWNED BY app_reader; DROP ROLE app_reader;` as admin.
+- Scratch script (not repo code) `poc_a1.py` in the session scratchpad, run in a scratch venv with `psycopg` 3.3.9 (not added to the project venv or `pyproject.toml`). As `app_reader`: role is not superuser/createdb/createrole; SELECT counts work (960 students, 94 staff, 248 sections, 1,840 assessments, 89,822 `standard_mastery` rows); INSERT, UPDATE, DELETE, TRUNCATE, CREATE TABLE in `mastery` and `public`, CREATE SCHEMA all refused with 42501; every probe rolled back, no objects left. Result: A1 PASS (`docs/studentAnalytics/student-analytics-poc.md` status updated, EN + KO).
+- Next: A2 (a teacher's sections via `sections.teacher_id`, co-taught sections). When the real tool is built, the project needs a Postgres driver dependency (owner decides; psycopg 3 is the candidate).
+- Same night: moved the checklist to `docs/studentAnalytics/student-analytics-poc.md` (`git mv`; references in CLAUDE.md, AGENTS.md, progress.md, tracker.html updated; the archify candidate JSON keeps the old path in a legend note). New `docs/studentAnalytics/POC1-result.md` (EN + KO): A1 setup, results, meaning, open points, and the script (password from `PGPASSWORD`, not in the file; rerun passes).
+
+#### 2026-12-04 (night 2) — POC plan review and revision
+- Checked the plan against the synthetic data: repeated section names, co-taught mastery stored under one teacher row, cumulative snapshots, no duplicate student names. Revised A2-A6, C1, C3, steps 4-5 and added 'Data facts' and 'Open decisions' (who is "my", Langfuse switch, Postgres driver) in `docs/studentAnalytics/student-analytics-poc.md` (EN + KO).
+
+#### 2026-12-04 (night 2) — POC 2 (A2 + A3) passed
+- Script `docs/studentAnalytics/scripts/poc_a2_a3.py` (read-only, `app_reader`, password from `PGPASSWORD`); A1 script also saved as `scripts/poc_a1.py`. Write-up `docs/studentAnalytics/POC2-result.md` (EN + KO).
+- A2: teacher 10 has Algebra 1 (1)/(3)/(5); (1) is co-taught with teacher 1. Co-taught = one `sections` row per teacher sharing `source_id` up to `:T<teacher>`; in all 4 pairs only one row holds assessments/mastery, so the query maps each section to its data row (teacher 1's sections 23 -> 22, 2 -> 1). 18 of 248 sections have no mastery (4 are such co-teacher rows).
+- A3: section 25 Algebra 1 (3), `Current`: 7 standards, weakest S.ID.B.6 avg 0.7826. Independent check: all 167 stored `standard_mastery` values recomputed from `student_results.responses` + `assessment_questions` (letter = 1 point if equal to key; the one 'Full credit' question = score minus letter points): 0 differ (tol 0.00001).
+- Findings for the tool: section names repeat across schools (resolve within the asking teacher's sections); `A.REI.3` and `A.REI.B.3` appear as two standards (B1, deferred); the 0.8 'below' cut-off is a POC assumption, the threshold needs an owner decision.
+- Next: POC 3 (A4 + A5).
+
+#### 2026-12-04 (night 3) — Owner decisions: demo teacher in .env, Langfuse content off for the demo, psycopg 3 with fixed read-only SQL
+- Recorded in `docs/studentAnalytics/student-analytics-poc.md` (EN + KO). Still open: whether the demo teacher may ask about other teachers' classes and students (recommended: no).
+
+#### 2026-12-04 (night 4) — Demo format decided: super account, recorded video with voice-over
+- `docs/studentAnalytics/student-analytics-poc.md` (EN + KO): super account replaces the demo-teacher choice; C4 is no longer a blocker; D1/D2 revised; new D3 (storyboard, recording, voice-over) as step 6.
+
+#### 2026-12-04 (night 5) — Plan corrections
+- D2: temperature need not be 0. D3 and step 6 removed. Decision 2 clarifies Langfuse content capture and the audit log are separate settings.
+
+#### 2026-12-04 (night 3) — POC 1 and 2 rechecked against the updated plan
+- Owner updated `docs/studentAnalytics/student-analytics-poc.md` (super account, recorded video, psycopg 3, new A2/A3 criteria). A1: criteria unchanged, rerun PASS; `POC1-result.md` notes the super account does not change the DB role.
+- A2/A3: added to `scripts/poc_a2_a3.py` a section lookup by exact name (+ optional teacher, one row per class, co-taught pair = one class), a repeated-name count and a both-co-teachers summary check. All pass: `Algebra 1 (3)` -> which one (Smith0010/25, Smith0057/149); + Smith0010 -> 25; `Algebra 1 (1)` + Smith0001 -> data 22; partial `Algebra 1` -> not found; sections 22/23 and 1/2 give identical summaries. `POC2-result.md` rewritten (EN + KO).
+- Plan fact corrected in the result (plan text left as is): 122 is the number of distinct section names; all 248 rows share their name with another class.
+
+#### 2026-12-04 (night 4) — POC 3 (A4 + A5) passed
+- `docs/studentAnalytics/scripts/poc_a4_a5.py` (read-only; imports `recompute` from `poc_a2_a3.py`), write-up `docs/studentAnalytics/POC3-result.md` (EN + KO).
+- A4 lookup order: number = database id or SIS id (`source_id gen:<id>`); exact full name (any case, spaces collapsed); else each typed word must start the first or last name, capped at 5 with the total. No correction or completion; LIKE wildcards escaped. 10 cases pass (one / which one / not found as expected).
+- A5: student 3 A.CED.A.1 0.857 -> 0.917 -> 0.917; student 241 HS-ETS1-2 in two classes (Engineering Design (4) 0.600 -> 0.846, Physics (5) 0.857 -> 0.667), shown per class. Section 25 recomputed from raw answers for all 3 snapshots: 142/167/167 rows, 0 differ.
+- Open (not owner decisions yet): ask for a fuller name above 5 partial matches; "did you mean" for misspellings. Answer wording must say cumulative (scores can drop; Current often equals MP2). Next: POC 4 (A6).
+
+#### 2026-12-04 (night 5) — POC 4 (A6) passed; all A POCs done
+- `docs/studentAnalytics/scripts/poc_a6.py`, write-up `docs/studentAnalytics/POC4-result.md` (EN + KO).
+- Answer kinds: full (key or 'Full credit'), partial ('... (partial credit)'), no credit ('... (no credit)', absent in this data), no response, wrong. All 42,481 Current results: score = letter points + the point-scored question's share, consistent with the kind in every case (0 exceptions).
+- Algebra 1 Quiz 2 (assessment 178) per-question SQL table equals a Python tally from raw JSON. Most-missed for section 25: S.ID.B.6 has a single question (78.3%); A.REI.B.3 has 11, lowest Quiz 2 Q13 (66.7%, point-scored, 8 partial).
+- Demo gap: all 20,254 `question_text` are placeholders and `answer_*_text` are NULL, so reteach answers can cite question numbers and wrong-answer letters but not content. Next: C2 design draft (owner approval), then C1 + C3.
