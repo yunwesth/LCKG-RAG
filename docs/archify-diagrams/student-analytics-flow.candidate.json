@@ -1,0 +1,65 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "How the planned student analytics tool answers a teacher",
+    "output": "student-tool-flow.html",
+    "locale": "en",
+    "feedback_links": false,
+    "quality_profile": "showcase",
+    "legend": {
+      "entries": {
+        "external": { "label": "Teacher" },
+        "backend": { "label": "Pipeline step" },
+        "database": { "label": "Query on stored data" },
+        "security": { "label": "Check or stop" }
+      }
+    }
+  },
+  "lanes": [
+    { "id": "teacher", "label": "Teacher" },
+    { "id": "orch", "label": "Orchestrator" },
+    { "id": "stops", "label": "Stops", "variant": "exception" },
+    { "id": "student", "label": "student_tools (Postgres, read-only)" },
+    { "id": "kg", "label": "KG link (kg_tools, Neo4j)" }
+  ],
+  "phases": [
+    { "id": "p-understand", "label": "Understand", "fromCol": 0, "toCol": 1 },
+    { "id": "p-data", "label": "Find + compute", "fromCol": 2, "toCol": 3, "variant": "emphasis" },
+    { "id": "p-answer", "label": "Write + check", "fromCol": 4, "toCol": 5 }
+  ],
+  "mainPath": ["question", "understand", "resolve", "lookup", "compute", "synth", "verify", "answer"],
+  "nodes": [
+    { "id": "question", "lane": "teacher", "col": 0, "type": "external", "label": "Question", "sublabel": "How is Algebra 1 (3) doing?" },
+    { "id": "answer", "lane": "teacher", "col": 5, "type": "external", "label": "Answer", "sublabel": "numbers + sources" },
+    { "id": "understand", "lane": "orch", "col": 1, "type": "backend", "label": "Understand", "sublabel": "section / student / reteach", "explanation": "The LLM returns a JSON intent and the section or student name. POC C1: at least 14 of 15 sample questions right." },
+    { "id": "resolve", "lane": "orch", "col": 2, "type": "backend", "label": "Resolve who", "sublabel": "name or student id" },
+    { "id": "synth", "lane": "orch", "col": 4, "type": "backend", "label": "Synthesize", "sublabel": "describes the numbers", "explanation": "The LLM gets a table of numbers computed in code and writes a teacher-friendly summary with [n] sources. POC C3." },
+    { "id": "verify", "lane": "orch", "col": 5, "type": "security", "label": "Verify", "sublabel": "every number in evidence" },
+    { "id": "clarify", "lane": "stops", "col": 3, "type": "security", "label": "Ask which one", "sublabel": "0 or several matches" },
+    { "id": "refuse", "lane": "stops", "col": 5, "type": "security", "label": "Safe refusal", "sublabel": "number not found" },
+    { "id": "lookup", "lane": "student", "col": 2, "type": "database", "label": "Find section / student", "sublabel": "canvas_sync tables", "explanation": "POC A2 and A4: sections by teacher, students by full name, part of a name or student id." },
+    { "id": "compute", "lane": "student", "col": 3, "type": "database", "label": "Compute analytics", "sublabel": "mastery, trend, questions", "explanation": "Fixed SQL on mastery.standard_mastery and mastery.student_results: average mastery per standard (weakest first), change across marking periods, % correct per question. POC A3, A5, A6." },
+    { "id": "normalize", "lane": "kg", "col": 3, "type": "backend", "label": "Normalize codes", "sublabel": "9-12.F.IF.B.4 to F.IF.B.4", "explanation": "POC B1: map student standard codes to KG New Jersey codes. Today 63 of 121 match." },
+    { "id": "prereq", "lane": "kg", "col": 4, "type": "database", "label": "Prerequisites", "sublabel": "NJ, aligned, buildsTowards", "explanation": "POC B2: New Jersey node, its aligned Multi-State standard, then buildsTowards. About 20 high-school math codes have prerequisites." }
+  ],
+  "edges": [
+    { "id": "e-ask", "from": "question", "to": "understand", "variant": "emphasis" },
+    { "id": "e-resolve", "from": "understand", "to": "resolve", "label": "intent + name", "variant": "emphasis" },
+    { "id": "e-lookup", "from": "resolve", "to": "lookup", "label": "SELECT", "variant": "emphasis" },
+    { "id": "e-ambiguous", "from": "lookup", "to": "clarify", "label": "unclear", "variant": "security", "role": "error" },
+    { "id": "e-compute", "from": "lookup", "to": "compute", "label": "one match", "variant": "emphasis" },
+    { "id": "e-weak", "from": "compute", "to": "normalize", "label": "weak codes", "variant": "dashed", "role": "branch" },
+    { "id": "e-norm", "from": "normalize", "to": "prereq", "variant": "dashed", "role": "branch" },
+    { "id": "e-prereq", "from": "prereq", "to": "synth", "label": "if linked", "variant": "dashed", "role": "branch" },
+    { "id": "e-numbers", "from": "compute", "to": "synth", "label": "numbers", "variant": "emphasis" },
+    { "id": "e-draft", "from": "synth", "to": "verify", "label": "draft", "variant": "emphasis" },
+    { "id": "e-ok", "from": "verify", "to": "answer", "label": "pass", "variant": "emphasis" },
+    { "id": "e-fail", "from": "verify", "to": "refuse", "label": "fail", "variant": "security", "role": "error" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Three first questions", "items": ["How is my section doing? (weakest standards first)", "How is this student doing? (trend across marking periods)", "What should I reteach? (plus KG prerequisites)"] },
+    { "dot": "rose", "title": "Rules", "items": ["Read-only role app_reader; fixed SQL only", "Numbers come from code, never from the LLM", "One named student is allowed (teacher, POC)"] },
+    { "dot": "amber", "title": "Status", "items": ["All steps here are planned (POC list in docs/student-analytics-poc.md)", "Prerequisites exist for about 20 of 121 codes"] }
+  ]
+}

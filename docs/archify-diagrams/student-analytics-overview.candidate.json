@@ -1,0 +1,424 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "LearningCommonsRAG: full structure with the planned student analytics tool",
+  "output": "full-structure.html",
+  "locale": "en",
+  "feedback_links": false,
+  "quality_profile": "showcase",
+  "legend": {
+   "entries": {
+    "external": {
+     "label": "Person or outside service"
+    },
+    "frontend": {
+     "label": "Chat interface"
+    },
+    "backend": {
+     "label": "Pipeline step or tool layer"
+    },
+    "security": {
+     "label": "Safety check"
+    },
+    "database": {
+     "label": "Data store"
+    },
+    "cloud": {
+     "label": "Local model server"
+    }
+   }
+  }
+ },
+ "components": [
+  {
+   "id": "teacher",
+   "type": "external",
+   "label": "Teacher",
+   "sublabel": "asks in English",
+   "pos": [
+    60,
+    40
+   ],
+   "size": [
+    190,
+    60
+   ]
+  },
+  {
+   "id": "webui",
+   "type": "frontend",
+   "label": "Open WebUI",
+   "sublabel": "chat :3000",
+   "pos": [
+    60,
+    160
+   ],
+   "size": [
+    190,
+    60
+   ]
+  },
+  {
+   "id": "api",
+   "type": "backend",
+   "label": "FastAPI API",
+   "sublabel": "scripts.serve :8000",
+   "pos": [
+    360,
+    160
+   ],
+   "size": [
+    190,
+    60
+   ]
+  },
+  {
+   "id": "understand",
+   "type": "backend",
+   "label": "Understand",
+   "sublabel": "intent + names (LLM)",
+   "explanation": "Reads the question and returns a JSON intent. Today: prerequisite, lesson, lookup, chat. Planned: section, student and reteach questions.",
+   "pos": [
+    360,
+    280
+   ],
+   "size": [
+    190,
+    60
+   ]
+  },
+  {
+   "id": "kg_resolve",
+   "type": "backend",
+   "label": "Resolve",
+   "sublabel": "KG target + state",
+   "pos": [
+    60,
+    400
+   ],
+   "size": [
+    190,
+    60
+   ]
+  },
+  {
+   "id": "kg_retrieve",
+   "type": "backend",
+   "label": "Retrieve",
+   "sublabel": "KG evidence",
+   "pos": [
+    60,
+    520
+   ],
+   "size": [
+    190,
+    60
+   ]
+  },
+  {
+   "id": "st_resolve",
+   "type": "backend",
+   "label": "Resolve who (planned)",
+   "sublabel": "section or student",
+   "emphasis": true,
+   "explanation": "Planned (POC A2, A4, C2). Finds the section or the student the teacher named; asks 'which one?' when there are 0 or several matches.",
+   "pos": [
+    660,
+    400
+   ],
+   "size": [
+    190,
+    60
+   ]
+  },
+  {
+   "id": "st_fetch",
+   "type": "backend",
+   "label": "Fetch analytics (planned)",
+   "sublabel": "numbers computed in code",
+   "emphasis": true,
+   "explanation": "Planned (POC A3, A5, A6, B2). Calls student_tools for mastery, trend and question analysis, and asks kg_tools for prerequisites of the weakest standards.",
+   "pos": [
+    660,
+    520
+   ],
+   "size": [
+    190,
+    60
+   ]
+  },
+  {
+   "id": "synth",
+   "type": "backend",
+   "label": "Synthesize",
+   "sublabel": "LLM writes cited answer",
+   "pos": [
+    360,
+    520
+   ],
+   "size": [
+    190,
+    60
+   ]
+  },
+  {
+   "id": "verify",
+   "type": "security",
+   "label": "Verify",
+   "sublabel": "citations, codes, numbers",
+   "explanation": "Fail-closed check of the draft. Planned addition (POC C3): every number in the answer must appear in the evidence.",
+   "pos": [
+    360,
+    880
+   ],
+   "size": [
+    190,
+    60
+   ]
+  },
+  {
+   "id": "kgtools",
+   "type": "backend",
+   "label": "kg_tools",
+   "sublabel": "typed tools + Cypher guard",
+   "pos": [
+    60,
+    640
+   ],
+   "size": [
+    190,
+    60
+   ]
+  },
+  {
+   "id": "sttools",
+   "type": "backend",
+   "label": "student_tools (planned)",
+   "sublabel": "fixed SQL, read-only",
+   "emphasis": true,
+   "explanation": "Planned package next to kg_tools: typed tools over fixed .sql files, behind a StudentReader Protocol. The model never writes SQL.",
+   "pos": [
+    660,
+    640
+   ],
+   "size": [
+    190,
+    60
+   ]
+  },
+  {
+   "id": "neo4j",
+   "type": "database",
+   "label": "Neo4j KG",
+   "sublabel": "Learning Commons, :7688",
+   "pos": [
+    60,
+    760
+   ],
+   "size": [
+    190,
+    60
+   ]
+  },
+  {
+   "id": "postgres",
+   "type": "database",
+   "label": "Postgres nv-live (planned)",
+   "sublabel": "synthetic, :5433",
+   "emphasis": true,
+   "pos": [
+    660,
+    760
+   ],
+   "size": [
+    190,
+    60
+   ]
+  },
+  {
+   "id": "ollama",
+   "type": "cloud",
+   "label": "Ollama",
+   "sublabel": "qwen3:14b + embeddings",
+   "pos": [
+    360,
+    400
+   ],
+   "size": [
+    190,
+    60
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "ask",
+   "from": "teacher",
+   "to": "webui",
+   "label": "question",
+   "variant": "emphasis"
+  },
+  {
+   "id": "chat-api",
+   "from": "webui",
+   "to": "api",
+   "label": "OpenAI-style chat"
+  },
+  {
+   "id": "api-understand",
+   "from": "api",
+   "to": "understand",
+   "label": "run pipeline"
+  },
+  {
+   "id": "kg-branch",
+   "from": "understand",
+   "to": "kg_resolve",
+   "label": "standard / lesson"
+  },
+  {
+   "id": "kg-step",
+   "from": "kg_resolve",
+   "to": "kg_retrieve"
+  },
+  {
+   "id": "kg-evidence",
+   "from": "kg_retrieve",
+   "to": "synth",
+   "label": "evidence"
+  },
+  {
+   "id": "st-branch",
+   "from": "understand",
+   "to": "st_resolve",
+   "label": "class / student",
+   "variant": "emphasis"
+  },
+  {
+   "id": "st-step",
+   "from": "st_resolve",
+   "to": "st_fetch",
+   "variant": "emphasis"
+  },
+  {
+   "id": "st-evidence",
+   "from": "st_fetch",
+   "to": "synth",
+   "label": "numbers",
+   "variant": "emphasis"
+  },
+  {
+   "id": "draft",
+   "from": "synth",
+   "to": "verify",
+   "label": "draft"
+  },
+  {
+   "id": "reply",
+   "from": "verify",
+   "to": "api",
+   "label": "answer or refusal",
+   "fromSide": "right",
+   "toSide": "right",
+   "via": [
+    [
+     900,
+     910
+    ],
+    [
+     900,
+     190
+    ]
+   ]
+  },
+  {
+   "id": "kg-calls",
+   "from": "kg_retrieve",
+   "to": "kgtools",
+   "label": "tool calls"
+  },
+  {
+   "id": "st-calls",
+   "from": "st_fetch",
+   "to": "sttools",
+   "label": "tool calls",
+   "variant": "emphasis"
+  },
+  {
+   "id": "prereq-link",
+   "from": "st_fetch",
+   "to": "kgtools",
+   "label": "weak codes",
+   "variant": "dashed",
+   "fromSide": "bottom",
+   "toSide": "right"
+  },
+  {
+   "id": "cypher",
+   "from": "kgtools",
+   "to": "neo4j",
+   "label": "read-only Cypher",
+   "variant": "security"
+  },
+  {
+   "id": "sql",
+   "from": "sttools",
+   "to": "postgres",
+   "label": "SELECT only",
+   "variant": "security"
+  },
+  {
+   "id": "llm-understand",
+   "from": "understand",
+   "to": "ollama",
+   "label": "LLM",
+   "variant": "dashed"
+  },
+  {
+   "id": "llm-synth",
+   "from": "synth",
+   "to": "ollama",
+   "label": "LLM",
+   "variant": "dashed"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "emerald",
+   "title": "Built today",
+   "items": [
+    "Understand, Resolve, Retrieve, Synthesize and Verify run as one LangGraph pipeline",
+    "KG path: Understand, Resolve, Retrieve, Synthesize, Verify",
+    "kg_tools reads Neo4j through the Cypher guard",
+    "Also built: follow-up turn memory, audit log, Langfuse (off without keys)"
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Planned (student analytics POC)",
+   "items": [
+    "New branch after Understand: Resolve who, Fetch analytics",
+    "student_tools over the synthetic nv-live Postgres",
+    "Retrieve is not edited (modular rule, POC C2)"
+   ]
+  },
+  {
+   "dot": "cyan",
+   "title": "Link to the KG",
+   "items": [
+    "121 student standard codes, 63 match NJ codes in the KG",
+    "About 20 (high-school math) have prerequisites via an aligned standard"
+   ]
+  },
+  {
+   "dot": "rose",
+   "title": "Safety",
+   "items": [
+    "Both databases are read-only from the agent",
+    "Numbers are computed in code; the LLM only describes them",
+    "Langfuse content capture stays off for student data"
+   ]
+  }
+ ]
+}

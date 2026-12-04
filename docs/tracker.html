@@ -118,7 +118,7 @@
 <body>
 <main>
   <h1>LearningCommonsRAG 진행 현황</h1>
-  <p class="tldr">교사와 교육과정 설계자를 위한 그래프 RAG 도우미입니다. Neo4j에 Learning Commons 지식 그래프가 있고, 내 Mac의 Ollama 모델이 그 근거로만 답하며 출처 번호 [n]을 붙입니다. 기초 공사부터 평가·추적·UI 연결(Phase 0~5, Phase 6 대부분)까지 끝났습니다. 추적하는 33개 항목 중 32개가 완료이고, 남은 것은 "에이전트식 Retrieve를 쓸지 결정"뿐입니다. 후속 질문을 기억하는 턴 메모리는 지금 작업 중이며 아직 커밋 전입니다. (갱신: 2026-12-02, 단위 테스트 190개 통과, 51개 평가 케이스 게이트 전부 1.0)</p>
+  <p class="tldr">교사와 교육과정 설계자를 위한 그래프 RAG 도우미입니다. Neo4j에 Learning Commons 지식 그래프가 있고, 내 Mac의 Ollama 모델이 그 근거로만 답하며 출처 번호 [n]을 붙입니다. 기초 공사부터 평가·추적·UI 연결(Phase 0~5, Phase 6 대부분)까지 끝났습니다. 추적하는 33개 항목 중 32개가 완료이고, 남은 것은 "에이전트식 Retrieve를 쓸지 결정"뿐입니다. 후속 질문을 기억하는 턴 메모리도 완료되어 커밋했습니다(<code>4853d84</code>). 다음 작업은 교사용 학생 데이터 분석 도구이며, 지금은 개념 검증(POC) 목록과 설계 다이어그램 단계입니다. (갱신: 2026-12-04)</p>
 
   <section class="card" aria-label="그림 읽는 법">
     <div class="tag">읽는 법</div>
@@ -188,7 +188,7 @@ flowchart TB
     SY["④ Synthesize<br/>근거만으로 답 쓰기 + 출처 [n]"]:::c5
     VF{"⑤ Verify<br/>인용·코드·링크 검사"}:::c4
     RF>"안전한 거절 문장"]:::c4
-    MEM[("◐ 턴 메모리<br/>후속 질문 이어가기, 작업 중")]:::c5
+    MEM[("✓ 턴 메모리<br/>후속 질문 이어가기")]:::c5
   end
   OUT(["⑥ 검증된 답변 + 출처 목록<br/>스트리밍으로 화면에 표시"]):::c5
   subgraph TOOLS["데이터 접근 (읽기 전용)"]
@@ -266,7 +266,7 @@ flowchart TB
       <tr><td class="c5">④ Synthesize</td><td>모델 호출(Ollama)</td><td><code>synthesize.py</code>, <code>sanitize.py</code></td></tr>
       <tr><td class="c4">⑤ Verify</td><td>순수 코드, 모델 안 씀</td><td><code>verify.py</code></td></tr>
       <tr><td class="c5">진행 문장·감사 로그</td><td>코드</td><td><code>progress.py</code>, <code>audit.py</code></td></tr>
-      <tr><td class="c5">턴 메모리 (작업 중)</td><td>코드</td><td><code>turn_memory.py</code>, <code>common/memory.py</code>, <code>followup.py</code></td></tr>
+      <tr><td class="c5">턴 메모리</td><td>코드</td><td><code>turn_memory.py</code>, <code>common/memory.py</code>, <code>followup.py</code></td></tr>
     </table>
     <h3 style="margin-top:20px">데이터 접근 경로 (읽기 전용)</h3>
     <table>
@@ -486,7 +486,9 @@ flowchart BT
       <tr><td class="c5">대화체 답변과 감사 로그</td><td><span class="sb">✓ 완료</span></td><td>첫 문장에서 대상 [1] 인용, 화면에 감사 로그 표시 (<code>ORCH_SHOW_AUDIT</code>)</td></tr>
       <tr><td class="c5">읽기 쉬운 출처와 정렬 표준 대체 경로</td><td><span class="sb">✓ 완료</span></td><td>"[n] 코드 — 이름 (주, 학년)" 형식, 선수 지식이 없으면 정렬된 표준으로 대체</td></tr>
       <tr><td class="c5">잡담 응답과 진행 상황 스트리밍</td><td><span class="sb">✓ 완료</span></td><td>잡담은 짧은 인사와 안내만, 단계별 진행 문장을 스트리밍 (커밋 <code>169727c</code>)</td></tr>
-      <tr><td class="c5">턴 메모리 (후속 질문 이어가기)</td><td><span class="sb part">◐ 작업 중</span></td><td><code>common/memory.py</code>, <code>orchestrator/turn_memory.py</code>와 테스트 추가 중. 아직 커밋 전</td></tr>
+      <tr><td class="c5">턴 메모리 (후속 질문 이어가기)</td><td><span class="sb">✓ 완료</span></td><td><code>common/memory.py</code>, <code>orchestrator/turn_memory.py</code>, <code>followup.py</code> (커밋 <code>4853d84</code>)</td></tr>
+      <tr><td class="c5">Resolve: 엉뚱한 대상 대신 되묻기, 주별 추천, 관할 색인</td><td><span class="sb">✓ 완료</span></td><td><code>topic_match.py</code>, <code>suggest.py</code>, 색인 <code>idx_item_jurisdiction</code> (커밋 <code>4853d84</code>)</td></tr>
+      <tr><td class="c6">학생 데이터 분석 도구 (교사용)</td><td><span class="sb part">◐ 설계 중</span></td><td>합성 nv-live Postgres(:5433) 적재 완료. POC 목록 <code>docs/student-analytics-poc.md</code>, 다이어그램 <code>docs/archify-diagrams/student-analytics.html</code>. 코드는 아직 없음</td></tr>
       <tr><td class="c7">Open WebUI에서 진행 문장이 어떻게 보이는지 확인</td><td><span class="sb not">○ 시작 전</span></td><td>소유자가 화면에서 직접 확인</td></tr>
       <tr><td class="c6">DGX Spark로 이전 (vLLM)</td><td><span class="sb not">○ 보류</span></td><td>소유자 결정으로 뒤로 미룸. 덤프는 이미 Spark에 복사됨</td></tr>
     </table>

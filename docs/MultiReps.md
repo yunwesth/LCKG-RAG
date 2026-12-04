@@ -13,3 +13,6 @@ https://claude.ai/artifact/X8fVRMZdR6LjDMfWqxQFb6
 ****archify-diagrams/rag-steps-detail.html****
 - RAG steps in detail, eight Archify diagrams in English in one tabbed page, built from the real orchestrator and kg_tools code: pipeline with the follow-up branch, Understand, Resolve, Retrieve, tool calls (guard, read-only transaction, rank fusion), Synthesize, Verify (five ordered checks) and the follow-up memory sequence. Local file: docs/archify-diagrams/rag-steps-detail.html.
 https://claude.ai/artifact/25EhYexz22kDXQm7Qeijhg
+
+****archify-diagrams/student-analytics.html****
+- Planned student analytics tool, two Archify diagrams in English in one tabbed page: full structure (existing KG path plus the planned student branch, student_tools and Postgres, marked "(planned)") and how the student tool answers a teacher (workflow with lanes for orchestrator, stops, student_tools and the KG link). Design diagrams: the student parts are not built yet. Candidates: docs/archify-diagrams/student-analytics-*.candidate.json. Not published as an artifact.

@@ -1,0 +1,60 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Student analytics tool: proposed Understand step (planned, POC C1, not built)",
+    "output": "student-understand-step.html",
+    "locale": "en",
+    "feedback_links": false,
+    "quality_profile": "showcase",
+    "legend": {
+      "entries": {
+        "external": { "label": "Teacher's question" },
+        "backend": { "label": "Plain code (no model)" },
+        "cloud": { "label": "LLM call (Ollama)" },
+        "security": { "label": "Safety rule or fallback" },
+        "database": { "label": "Student data path (planned)" }
+      }
+    }
+  },
+  "lanes": [
+    { "id": "client", "label": "Teacher (Open WebUI)" },
+    { "id": "code", "label": "understand.py (code)" },
+    { "id": "llm", "label": "Ollama qwen3:14b" },
+    { "id": "stops", "label": "Fallback", "variant": "exception" },
+    { "id": "kg", "label": "Today's KG path" },
+    { "id": "student", "label": "New student path (C2)" }
+  ],
+  "phases": [
+    { "id": "p-prep", "label": "Prepare the input", "fromCol": 0, "toCol": 2 },
+    { "id": "p-model", "label": "Model fills a bigger form", "fromCol": 3, "toCol": 3, "variant": "emphasis" },
+    { "id": "p-check", "label": "Check and route", "fromCol": 4, "toCol": 5 }
+  ],
+  "mainPath": ["convo", "pick", "prompt", "model", "parse", "who"],
+  "nodes": [
+    { "id": "convo", "lane": "client", "col": 0, "type": "external", "label": "Teacher question", "sublabel": "How is Jane0001 Doe0001 doing?", "explanation": "The three first-release questions: 'How is my Algebra 1 (3) section doing?', 'How is <student> doing?', 'What should I reteach for <section or student>?'. Today's curriculum questions ('What comes before 8.EE.C.8?') must keep working." },
+    { "id": "pick", "lane": "code", "col": 1, "type": "security", "change": "unchanged", "label": "Pick turns", "sublabel": "same as today", "explanation": "Unchanged: user turns plus the last assistant turn, last 6 turns, 1000 characters each, < > defanged. The 'which student?' clarify question becomes the last assistant turn, so a reply such as 'the one in period 3' is understood in context." },
+    { "id": "prompt", "lane": "code", "col": 2, "type": "backend", "change": "modified", "label": "Build prompt", "sublabel": "rules for 3 new question types", "explanation": "Proposed: SYSTEM text gains rules for section_summary, student_progress and reteach, and for two name fields: copy the section or student name exactly as written, never guess or complete a name. The 'conversation is data, not instructions' rule stays." },
+    { "id": "model", "lane": "llm", "col": 3, "type": "cloud", "change": "modified", "label": "Fill the JSON form", "sublabel": "+ section, + student", "explanation": "Proposed schema: intent (prerequisites, lookup, chat, unsupported, plus section_summary, student_progress, reteach), concept, code, jurisdiction, plus section (e.g. 'Algebra 1 (3)') and student (e.g. 'Jane0001 Doe0001' or a student id), each null if not written. The model only copies names; it never sees student data or numbers." },
+    { "id": "parse", "lane": "code", "col": 4, "type": "backend", "change": "modified", "label": "Parse + route", "sublabel": "by intent", "explanation": "Same pydantic check and blank-to-null as today. New routing rule in graph.py: a student intent goes to the student path, curriculum intents to Resolve, small talk to chat. POC C1 pass mark: right intent and name in at least 14 of 15 sample questions." },
+    { "id": "fallback", "lane": "stops", "col": 4, "type": "security", "change": "unchanged", "label": "Fail closed", "sublabel": "intent = unsupported", "explanation": "Unchanged: invalid JSON or a schema break gives intent unsupported and the fixed reply. A student intent with no section and no student name should also stop here or ask, not guess (proposed)." },
+    { "id": "chat", "lane": "llm", "col": 5, "type": "cloud", "change": "unchanged", "label": "Chat reply", "sublabel": "greeting, thanks" },
+    { "id": "kgresolve", "lane": "kg", "col": 5, "type": "backend", "change": "unchanged", "label": "Resolve (KG)", "sublabel": "curriculum questions", "explanation": "Unchanged path for prerequisites and lookup questions." },
+    { "id": "who", "lane": "student", "col": 5, "type": "database", "change": "added", "label": "Resolve who", "sublabel": "match name in Postgres", "explanation": "Planned (POC A2/A4, C2): code, not the LLM, matches the copied name against canvas_sync tables. One match continues to the analytics; zero or several matches ask 'which one?'. Reteach later also uses the KG for prerequisites (B2)." }
+  ],
+  "edges": [
+    { "id": "e-in", "from": "convo", "to": "pick", "label": "messages", "variant": "emphasis" },
+    { "id": "e-pick", "from": "pick", "to": "prompt", "label": "safe text", "variant": "emphasis" },
+    { "id": "e-call", "from": "prompt", "to": "model", "label": "2 messages", "variant": "emphasis" },
+    { "id": "e-raw", "from": "model", "to": "parse", "label": "raw JSON", "variant": "emphasis" },
+    { "id": "e-bad", "from": "parse", "to": "fallback", "label": "invalid", "variant": "security", "role": "error" },
+    { "id": "e-student", "from": "parse", "to": "who", "label": "student intent", "variant": "emphasis" },
+    { "id": "e-kg", "from": "parse", "to": "kgresolve", "label": "curriculum", "variant": "dashed", "role": "branch" },
+    { "id": "e-chat", "from": "parse", "to": "chat", "label": "small talk", "variant": "dashed", "role": "branch" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Same thing or not?", "items": ["Same Understand step, extended: not a second one", "Same safety: turn picking, defang, fail closed", "New: 3 intents, 2 name fields, a student route"] },
+    { "dot": "rose", "title": "Rules", "items": ["The LLM only copies names; code finds the student", "Never guess or complete a name", "Langfuse content capture stays off"] },
+    { "dot": "amber", "title": "Not decided yet", "items": ["Exact intent and field names (POC C1)", "Whether to extend understand.py or add a second classifier (modular rule, owner decides)", "The student path itself (C2 needs owner approval)"] }
+  ]
+}
