@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C3 test and 51-case gate</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#0b0f17;color:#e6e9ef;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;height:100vh}
+nav{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid #263041}
+button{font:inherit;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid #33405a;background:#121a27;color:#cfd6e3;cursor:pointer}
+button[aria-selected=true]{background:#1d6b55;border-color:#2fbf8f;color:#fff}
+button:focus-visible{outline:2px solid #7cc4ff;outline-offset:2px}
+iframe{flex:1;width:100%;border:0;display:none}
+iframe.on{display:block}
+</style>
+</head>
+<body>
+<nav role="tablist">
+  <button role="tab" id="t-c3" aria-selected="true" data-f="f-c3">POC C3: number check</button>
+  <button role="tab" id="t-gate" aria-selected="false" data-f="f-gate">51-case regression gate</button>
+</nav>
+<iframe id="f-c3" class="on" src="c3-number-check.html" title="POC C3 number check"></iframe>
+<iframe id="f-gate" src="eval-gate-51.html" title="51-case regression gate"></iframe>
+<script>
+{
+  const tabs=[...document.querySelectorAll('[role=tab]')];
+  function show(t){for(const b of tabs){const on=b===t;b.setAttribute('aria-selected',on);document.getElementById(b.dataset.f).classList.toggle('on',on)}}
+  for(const b of tabs)b.addEventListener('click',()=>show(b));
+  if(location.hash==='#gate')show(tabs[1]);
+}
+</script>
+</body>
+</html>

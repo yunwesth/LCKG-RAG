@@ -142,6 +142,7 @@ START -> understand -> (student intent) -> resolve_subject -> fetch_analytics ->
 | | student: more than 5 | CLARIFY | "N students match; please give the full name or id." (D2) |
 | | database unavailable | REFUSED | existing `messages.unavailable()` |
 | `fetch_analytics` | class has no data, or no standards in the snapshot | NOT_FOUND | "No assessments are recorded for Algebra 1 (3) (Smith0010)." (2.7) |
+| | class (summary or reteach) has fewer students with mastery data than `STUDENT_MIN_CLASS_SIZE` (5) | REFUSED | "... has fewer than 5 students with mastery data, so I do not show a class summary for it, to protect student privacy. You can ask about one student in it by name instead." (owner, 2026-12-04) |
 | `verify_student` | a check fails | REFUSED | existing `messages.refused()` |
 
 - Fixed replies skip Verify, so every database name in them passes an allowlist (letters, digits, space, `()'.-`);
@@ -234,6 +235,7 @@ wanted, the alternative is a rename in `verify.py` with no behaviour change.
 | `STUDENT_LITTLE_EVIDENCE_MIN` | `3` | D4 |
 | `STUDENT_MAX_CANDIDATES` | `5` | D2 |
 | `STUDENT_MAX_ROWS` / `STUDENT_RETEACH_STANDARDS` / `STUDENT_MISSED_PER_STANDARD` | `15` / `3` / `3` | |
+| `STUDENT_MIN_CLASS_SIZE` | `5` | Owner 2026-12-04: smaller classes get only a fixed note. |
 
 `default_transaction_read_only=on` is always set in code, never a setting.
 
@@ -243,8 +245,9 @@ New nodes and `StudentTools` are traced like the KG ones (`node.resolve_subject`
 timings stay. No tracing code changes.
 
 #### 5.3 Audit log (`ORCH_SHOW_AUDIT`, separate from Langfuse)
-No change for the demo: it already shows Understand (with the new fields), steps, the verify reason and the prompt with
-the student evidence. Optional later: a short `analytics` section. Whether it is on screen is decided in D1.
+No code change: it already shows Understand (with the new fields), steps, the verify reason and the prompt with
+the student evidence. Optional later: a short `analytics` section. Decided (owner, 2026-12-04): **off for the demo**
+(`ORCH_SHOW_AUDIT=false` in `.env`).
 
 #### 5.4 Turn memory
 Student answers are **not stored** in the demo. Today a turn without a KG target carries the earlier KG chain forward
@@ -312,6 +315,14 @@ Not changed: `resolve.py`, `retrieve.py`, `synthesize.py`, `verify.py`, `message
 4. **Class summaries never name individual students** (aggregates only). Decided: yes.
 5. **Understand prompt edit:** remove "where a student is weak in relation to a topic" from the `prerequisites` bullet; the 51-case gate rerun is the check. Decided: yes.
 
+#### Owner decisions for the demo (2026-12-04, built after C3 and the gate)
+6. **Access:** local only; `ORCH_API_KEY` set (401 without it); Open WebUI sends it; sign-up off.
+7. **Small classes:** fewer than 5 students with mastery data -> no class summary or reteach, a fixed note instead (table above; `fetch.py` `_class_summary`). After review: standards scored for fewer than 5 students and questions answered by fewer than 5 are left out with a note (`evidence.reportable`), and "lowest student score" is no longer shown (one student's own score).
+8. **Audit log:** off for the demo (5.3).
+9. **"Nothing new assessed since ..."** is now also on class summary and class reteach rows (`_summary_row`, using the snapshot dates).
+
+Built and checked: C1 and C3 pass, the 51-case gate passes after one Understand fix (a lesson title must be copied as written): [POC5-result.md](POC5-result.md). After the demo: access control before real data, `/readyz` per part, slot filling POC, an eval metric for fallbacks ([checklist](student-analytics-poc.md)).
+
 ---
 
 ## 한국어 요약
@@ -338,3 +349,11 @@ Not changed: `resolve.py`, `retrieve.py`, `synthesize.py`, `verify.py`, `message
 3. **숫자 확인의 엄격함:** 데모에서는 엄격하게. "3개 성취기준" 같은 작은 숫자도 근거에 없으면 거부. C3에서 거부가 많으면 완화.
 4. **반 요약에 개별 학생 이름을 넣지 않음** (집계만): 예.
 5. **Understand 프롬프트 수정:** `prerequisites` 설명에서 "학생이 어디서 약한지" 문구 제거: 예. 51개 사례 게이트로 확인.
+
+### 데모용 오너 결정 사항 (2026-12-04, C3와 게이트 후 구현)
+6. **접근:** 로컬에서만, `ORCH_API_KEY` 설정(없으면 401), Open WebUI가 키를 보냄, 가입 꺼짐.
+7. **작은 반:** 숙달 데이터가 있는 학생이 5명 미만이면 반 요약과 재교육 대신 고정 안내(`fetch.py` `_class_summary`). 리뷰 뒤: 5명 미만이 점수를 받은 표준과 5명 미만이 답한 문항도 안내와 함께 빠지고(`evidence.reportable`), "lowest student score"는 더 이상 보이지 않음.
+8. **감사 로그:** 데모에서는 끔.
+9. **"Nothing new assessed since ...":** 반 요약과 반 재교육 행에도 붙음.
+
+구현과 확인: C1과 C3 통과, Understand 수정 한 줄(레슨 제목은 쓰인 그대로) 뒤에 51개 게이트 통과: [POC5-result.md](POC5-result.md#한국어). 데모 후: 실제 데이터 전 접근 제어, `/readyz` 부분별 보고, 슬롯 채우기 POC, 대체 횟수 평가 지표([체크리스트](student-analytics-poc.md#한국어)).

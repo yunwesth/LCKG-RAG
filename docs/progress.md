@@ -27,6 +27,9 @@ Phase 0 done. Phase 1 (foundation) is complete except Ollama. Neo4j (`lcrag-neo4
 
 ## Log (newest first)
 
+### 2026-12-04: Plan for "right number, wrong meaning" in student answers (docs only)
+- C3 run 3 wrote "only 78.3% of students mastered it"; 78.3% is the class average, and the number check passes it. New `docs/studentAnalytics/claim-wording-plan.md` (EN + KO): clearer fact labels + prompt rule, a code-only claim check (`orchestrator/student/claims.py`, number roles per row, 5 checks), C3 rerun. Awaiting owner decisions (build now; refuse / retry / code-written fallback; slot filling after the demo).
+
 ### 2026-12-02: Archify trial diagrams
 Four Korean diagrams (architecture, workflow, sequence, dataflow) generated with archify into `docs/archify-diagrams/`; all archify gates pass. Owner decides whether to adopt it. Uncommitted.
 
@@ -289,3 +292,19 @@ Four Korean diagrams (architecture, workflow, sequence, dataflow) generated with
 
 #### 2026-12-04 (night 9) — C2 design approved
 - Owner approved the C2 design; open questions 1-5 decided as recommended. `C2-design.md` and the checklist updated (EN + KO). Next: build step 1 (live checks), then the build with tests first.
+
+#### 2026-12-04 (night 10) — MultiReps.md lists the Understand diagrams
+- Added `archify-diagrams/understand-step.html` (current Understand) and `archify-diagrams/student-understand-step.html` (proposed student Understand) to `docs/MultiReps.md`. Both published as private artifacts: understand-step https://claude.ai/artifact/MrqydRBRuraWgWg37DiR3w, student-understand-step https://claude.ai/artifact/QSTczLFmDkR4UVnUEkjmTX.
+
+#### 2026-12-04 (night 11) — Archify diagram of the student analytics POCs
+- New `docs/archify-diagrams/student-analytics-pocs.html` (+ `.candidate.json`): workflow with steps as columns, POC groups as lanes, status by color (A1-A6 passed, C2 approved, C1/C3/build/C4+D1+D2 not started, B deferred). Archify gates pass; checked in headless Chrome. Published privately: https://claude.ai/artifact/5TtrXdtmM83DMLN9HPGxUz; listed in `docs/MultiReps.md`. Status colors must be updated by hand as POCs move.
+
+#### 2026-12-04 (night 12) — Archify diagrams of the C3 test and the 51-case gate
+- New `docs/archify-diagrams/c3-number-check.html`, `eval-gate-51.html` (+ candidates) and the tab page `c3-and-gate.html`, drawn from `POC5-result.md`, `poc_c3.py`, `evals/` and `scripts/run_evals.py`. Archify gates pass; checked in headless Chrome. Published privately: https://claude.ai/artifact/DBBiQvUbHpMR4ifDyaThrM; listed in `docs/MultiReps.md`. Note: `student-analytics-pocs.html` still shows C1/C3 as not started (stale).
+
+#### 2026-12-04 (night 13) — Student path finished, reviewed and committed
+- Claim check (`orchestrator/student/claims.py`) built and reviewed; the code now computes "X% of students mastered (m of n)" per standard (root cause of the C3 run 6 fallbacks, found by the owner). C3 runs 5-8; run 7 and 8 PASS. Result doc `docs/studentAnalytics/POC5-result.md` (C1 + C3).
+- 51-case gate: run 1 50/51 (`lesson-03`: the new Understand prompt shortened a lesson title), fixed with one `concept` line, run 2 all 1.0.
+- Owner demo decisions built: classes, standards and questions with fewer than `STUDENT_MIN_CLASS_SIZE` (5) students hidden with a note; no "lowest student score"; "nothing new assessed since" on class rows; demo `.env` (`ORCH_SHOW_AUDIT=false`, `ORCH_API_KEY`), Open WebUI key from `.env` and sign-up off in `docker-compose.yml`.
+- Reviews: `ecc:python-reviewer` (two rounds), `ecc:security-reviewer` (nothing blocks; web-address names fixed), `ecc:rag-pipeline-reviewer` (approve with conditions; open items in the checklist). 509 tests pass, ruff clean.
+

@@ -119,6 +119,23 @@ Concerns from POC 1-4 and their fixes: [POC-A-concerns-plan.md](POC-A-concerns-p
 
 These notes, plus "cumulative since the first school day" with snapshot dates, "nothing new assessed since MP2", full and partial side by side, the standard description in place of the empty question text, and "no assessments recorded" for empty classes, are written by code into the evidence (C2 design) and checked in C3.
 
+### Owner decisions for the demo (2026-12-04, built)
+1. **Access:** the demo runs locally only. `ORCH_API_KEY` is set in `.env`; every API call without it gets 401 (checked). Open WebUI sends it (`docker-compose.yml` reads it from `.env`; on the existing volume it must also be set once in Admin Settings > Connections, because Open WebUI keeps its saved connection). Sign-up is off (`ENABLE_SIGNUP=false`; the admin account exists and the volume already had sign-up off).
+2. **Small classes:** a class with fewer than 5 students with mastery data (`STUDENT_MIN_CLASS_SIZE=5`) gets no class summary or reteach answer at all, only a fixed note (status refused, no numbers, the model never sees the data). A question about one student in it is still answered, but the note does not point to that. After the python review (owner, same day): the same minimum applies per row, so a standard scored for fewer than 5 students and a question answered by fewer than 5 are left out with a note, and class rows no longer show "lowest student score" (it is one student's own score). No class or row in the synthetic data is that small (smallest: 20 students), so the size rules are covered by unit tests only.
+3. **Audit log off for the demo:** `ORCH_SHOW_AUDIT=false` in `.env` (checked: no audit block in the reply).
+4. **"Nothing new assessed since ..." on class rows:** class summary and class reteach rows now carry the same code-written note as a student's trend rows when nothing on the standard was assessed after the previous snapshot.
+
+### After the demo (recorded, not built)
+- **Access control before any real data:** per-teacher accounts and limits on whose classes and students they may see. The demo's one super account and API key are not enough for real data.
+- **`/readyz` fails when only the student database is down:** the curriculum path still works then, so readiness should report the two parts separately.
+- **Slot filling POC** (`{2:average}` written by the model, number and label filled by code): from [claim-wording-plan.md](claim-wording-plan.md), owner decision 3.
+- **An eval metric that counts claim-check fallbacks** (from the RAG review).
+
+**Reviewer findings at commit time (2026-12-04; nothing blocked the commit):**
+- RAG review, before the demo if possible: (1) the direction check ignores "not" ("has not improved" on an unchanged row falls back; "did not drop" on a falling row passes); (2) a true step-wise trend sentence ("rose from 60.0% at MP2 to 65.0%") falls back because only first-to-latest is compared; (3) a band word before the number ("mastered range at 65.0%") and counts written as words one to ten ("Seven students mastered") are not checked.
+- RAG review, evals: the owner reviews the 12 student cases; add cases for the three items above; record a student baseline with thresholds (pass, fallback, refusal rates); make C3 a repeatable gated eval kind.
+- Security review: `STUDENT_MIN_CLASS_SIZE` can be set to 1 (floor of 5 or a warning?); refuse to start when student data and the audit log are both on (the audit block is saved in Open WebUI's chat history); match names only against user turns once access control exists; a connection pool (one connection per query today). Fixed at once: a bare web address as a name is no longer echoed in fixed replies.
+
 ### Status
 | # | Status |
 |---|---|
@@ -128,7 +145,8 @@ These notes, plus "cumulative since the first school day" with snapshot dates, "
 | A6 | **PASS** (2026-12-04, [result](POC4-result.md)): answer kinds read correctly (all 42,481 Current scores explained by the reading, 0 exceptions; no `(no credit)` values exist in this data); per-question table for Algebra 1 Quiz 2 matches an independent tally; most-missed questions per standard work. Gap: questions have no text (placeholders), so reteach can name questions but not their content; S.ID.B.6 rests on 1 question |
 | B1 | deferred until after the demo (baseline: 63/121 match) |
 | B2 | deferred until after the demo (partly checked: 20 codes have prerequisites through alignment) |
-| C1, C3, C4 | not started |
+| C1, C3 | **PASS** (2026-12-04, [result](POC5-result.md)): C1 14/15 student questions right, 0 curriculum misroutes; C3 run 7: model text shown 38/40, 1 code-written fallback (a real misreading), 1 refused, planted wrong number refused 40/40, notes kept 40/40 (after the claim check and a code-computed share of students who mastered). 51-case gate all 1.0 |
+| C4 | not started |
 | C2 | **approved** (2026-12-04): [C2-design.md](C2-design.md); open questions 1-5 decided as recommended. Next: build step 1 (live check of the earlier-code twin rule and the per-student missed-questions query) |
 | D1-D2 | not started |
 
@@ -248,6 +266,23 @@ POC 1-4의 우려와 해결: [POC-A-concerns-plan.md](POC-A-concerns-plan.md#한
 
 이 안내들과 함께 "학년 첫날부터 누적"(스냅샷 날짜 포함), "MP2 이후 새 평가 없음", 완전 정답과 부분 점수 나란히, 빈 문항 본문 대신 성취기준 설명, 빈 반에는 "기록된 평가 없음"을 코드가 근거에 써 넣고 (C2 설계), C3에서 확인합니다.
 
+### 데모용 오너 결정 사항 (2026-12-04, 구현 완료)
+1. **접근:** 데모는 로컬에서만 돌립니다. `.env`에 `ORCH_API_KEY`를 설정했고, 키 없이 부른 API는 모두 401을 받습니다(확인함). Open WebUI가 키를 보냅니다. `docker-compose.yml`이 `.env`에서 읽지만, 기존 볼륨에서는 Open WebUI가 저장한 연결 설정을 쓰므로 관리자 설정 > Connections에 한 번 넣어야 합니다. 가입은 꺼져 있습니다(`ENABLE_SIGNUP=false`; 관리자 계정이 있고 볼륨에도 이미 꺼짐으로 저장됨).
+2. **작은 반:** 숙달 데이터가 있는 학생이 5명 미만인 반(`STUDENT_MIN_CLASS_SIZE=5`)에는 반 요약과 반 재교육 답을 전혀 주지 않고 고정 안내만 줍니다(상태 refused, 숫자 없음, 모델은 데이터를 보지 않음). 그 반의 학생 한 명에 대한 질문은 그대로 답하지만, 안내 문구가 그쪽으로 안내하지는 않습니다. python 리뷰 뒤(오너, 같은 날): 같은 최소 인원을 행에도 적용해, 5명 미만이 점수를 받은 표준과 5명 미만이 답한 문항은 안내와 함께 빠지고, 반 행에서 "lowest student score"를 없앴습니다(학생 한 명의 점수이므로). 합성 데이터에는 이렇게 작은 반이나 행이 없어서(가장 작은 것이 20명) 단위 테스트로만 확인했습니다.
+3. **데모에서 감사 로그 끔:** `.env`에 `ORCH_SHOW_AUDIT=false`(확인함: 답에 감사 로그 없음).
+4. **반 행에도 "nothing new assessed since ...":** 반 요약과 반 재교육의 표준 행에도, 이전 스냅샷 뒤로 새 평가가 없으면 학생 추세 행과 같은 코드 안내가 붙습니다.
+
+### 데모 후 할 일 (기록만, 구현 안 함)
+- **실제 데이터 전에 접근 제어:** 교사별 계정과 볼 수 있는 반과 학생의 제한. 데모의 슈퍼 계정 하나와 API 키로는 실제 데이터에 부족합니다.
+- **학생 DB만 꺼져도 `/readyz`가 실패:** 그때도 교육과정 경로는 동작하므로 두 부분을 따로 보고해야 합니다.
+- **슬롯 채우기 POC**(모델은 `{2:average}`만 쓰고 숫자와 이름표는 코드가 채움): [claim-wording-plan.md](claim-wording-plan.md), 오너 결정 3.
+- **설명 검사로 대체된 횟수를 세는 평가 지표**(RAG 리뷰).
+
+**커밋 시점 리뷰 결과 (2026-12-04, 커밋을 막는 것은 없었음):**
+- RAG 리뷰, 가능하면 데모 전: (1) 방향 검사가 부정을 무시함(변화 없는 행의 "has not improved"는 대체되고, 내려간 행의 "did not drop"은 통과); (2) 맞는 구간별 추세 문장("MP2 60.0%에서 65.0%로 올랐다")이 처음-최신만 비교해서 대체됨; (3) 숫자 앞의 등급 단어("mastered range at 65.0%")와 글로 쓴 1~10 인원("Seven students mastered")은 검사하지 않음.
+- RAG 리뷰, 평가: 오너가 학생 사례 12개 검토; 위 세 가지 사례 추가; 학생 기준값과 기준치(통과, 대체, 거부 비율) 기록; C3를 반복 가능한 게이트 평가로.
+- 보안 리뷰: `STUDENT_MIN_CLASS_SIZE`를 1로 둘 수 있음(하한 5 또는 경고?); 학생 데이터와 감사 로그가 함께 켜지면 시작 거부(감사 블록이 Open WebUI 채팅 기록에 저장됨); 접근 제어가 생기면 이름은 사용자 턴에서만 찾기; 연결 풀(지금은 쿼리마다 연결). 바로 고친 것: 이름이 웹 주소이면 고정 답에 그대로 보이지 않음.
+
 ### 상태
 | # | 상태 |
 |---|---|
@@ -257,6 +292,7 @@ POC 1-4의 우려와 해결: [POC-A-concerns-plan.md](POC-A-concerns-plan.md#한
 | A6 | **통과** (2026-12-04, [결과](POC4-result.md#한국어)): 답 종류를 올바르게 읽음 (Current 점수 42,481개 모두 설명됨, 예외 0; 이 데이터에는 `(no credit)` 값 없음); Algebra 1 Quiz 2 문항별 표가 독립 집계와 일치; 성취기준별 가장 많이 틀린 문항 작동. 빈틈: 문항 내용이 없음(자리표시자) → 다시 가르칠 것은 문항 번호만 말할 수 있음; S.ID.B.6은 문항 1개에 기반 |
 | B1 | 데모 후로 보류 (기준: 121개 중 63개 일치) |
 | B2 | 데모 후로 보류 (일부 확인: 20개 코드가 정렬을 통해 선수 학습 보유) |
-| C1, C3, C4 | 시작 전 |
+| C1, C3 | **통과** (2026-12-04, [결과](POC5-result.md#한국어)): C1 학생 질문 15개 중 14개 정답, 교육과정 오분류 0; C3 7차: 모델 문장 38/40, 코드 문장 대체 1(실제 오류), 거부 1, 심은 틀린 숫자 거부 40/40, 노트 유지 40/40 (설명 검사와 코드가 계산한 숙달 비율 적용 후). 51개 게이트 전부 1.0 |
+| C4 | 시작 전 |
 | C2 | **승인** (2026-12-04): [C2-design.md](C2-design.md#한국어-요약); 질문 1-5 추천대로 결정. 다음: 구현 1단계 (예전 코드 짝 규칙과 학생별 틀린 문항 쿼리를 실제 데이터로 확인) |
 | D1-D2 | 시작 전 |

@@ -169,10 +169,11 @@ Selection test (Phase 2/5): JSON-schema validity rate on the Understand step, pr
 
 | Package | Role | May import |
 |---|---|---|
-| `common` | settings, typed errors, Protocols (`Embedder`, `ChatModel`, `GraphReader`), `OllamaClient` | nothing in the project |
+| `common` | settings, typed errors, Protocols (`Embedder`, `ChatModel`, `GraphReader`, `SqlReader`), `OllamaClient` | nothing in the project |
 | `kg_tools` | `cypher_guard`, `Neo4jReader`, `schema` (accepted schema + verifier), later tools and `cypher/*.cypher` | `common` |
+| `student_tools` | student analytics data layer (2026-12-04): `PgReader` (the only psycopg user; read-only `app_reader`), `StudentTools`, fixed `sql/*.sql`. Never imports `kg_tools`; the later KG link (B) lives in the orchestrator | `common` |
 | `ingest` | Phase 2, the only writer | `common` |
-| `orchestrator` | Phase 4 state machine and API | `common`, `kg_tools` |
+| `orchestrator` | Phase 4 state machine and API; the student branch is `orchestrator/student/` | `common`, `kg_tools`, `student_tools` |
 | `evals` | Phase 5, talks to the orchestrator over HTTP | `common` |
 | `scripts` | thin operational wrappers (`healthcheck`) | all |
 

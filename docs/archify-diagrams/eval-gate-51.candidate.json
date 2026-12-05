@@ -1,0 +1,57 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "The 51-case regression gate: did curriculum answers stay the same?",
+    "output": "eval-gate-51.html",
+    "locale": "en",
+    "feedback_links": false,
+    "quality_profile": "showcase",
+    "legend": {
+      "entries": {
+        "database": { "label": "File in the repo" },
+        "backend": { "label": "Eval harness code" },
+        "cloud": { "label": "Running pipeline" },
+        "security": { "label": "Regression (exit 1)" },
+        "external": { "label": "Gate passes (exit 0)" }
+      }
+    }
+  },
+  "lanes": [
+    { "id": "files", "label": "evals/ files" },
+    { "id": "runner", "label": "scripts.run_evals" },
+    { "id": "serve", "label": "scripts.serve (full pipeline)" },
+    { "id": "gate", "label": "Gate" },
+    { "id": "fail", "label": "Regression", "variant": "exception" }
+  ],
+  "phases": [
+    { "id": "p1", "label": "Ask every case", "fromCol": 0, "toCol": 2 },
+    { "id": "p2", "label": "Score", "fromCol": 3, "toCol": 3 },
+    { "id": "p3", "label": "Compare to baseline", "fromCol": 4, "toCol": 5, "variant": "emphasis" }
+  ],
+  "mainPath": ["cases", "ask", "pipeline", "score", "compare", "pass"],
+  "nodes": [
+    { "id": "cases", "lane": "files", "col": 0, "type": "database", "label": "eval_set.jsonl", "sublabel": "51 owner-reviewed cases", "explanation": "Each case: the question, the expected status (answered, clarify, not found, unsupported, chat), and where it applies the target node id, the ids it may cite and the direct prerequisites it should cite. Only cases with reviewed=true count." },
+    { "id": "ask", "lane": "runner", "col": 1, "type": "backend", "label": "Ask over HTTP", "sublabel": "POST /v1/chat/completions", "explanation": "evals/client.py sends each question to the running server exactly as Open WebUI would and imports nothing from the orchestrator. --kinds runs a subset, which never gates." },
+    { "id": "pipeline", "lane": "serve", "col": 2, "type": "cloud", "label": "Real pipeline answers", "sublabel": "Neo4j + Ollama, OLLAMA_THINK=false", "explanation": "Understand, Resolve, Retrieve, Synthesize, Verify, exactly as in production. The reply carries lcrag meta: status, citations and the resolved target." },
+    { "id": "score", "lane": "runner", "col": 3, "type": "backend", "label": "Score each case", "sublabel": "status, target, citations", "explanation": "evals/metrics.py score_case: status right; target right; grounded (cites only allowed ids, or nothing when no answer is expected); share of direct prerequisites cited; answer cites the target. A case passes if status is right, it is grounded and the target is not wrong." },
+    { "id": "compare", "lane": "gate", "col": 4, "type": "backend", "label": "Compare 6 metrics", "sublabel": "tolerance 0", "explanation": "Averages give pass_rate, status_accuracy, target_accuracy, grounding_rate, mean_recall_near and cites_target_rate. Each is compared with evals/baseline.json; any drop fails the gate. Latency p50/p95 is printed but not gated." },
+    { "id": "baseline", "lane": "files", "col": 4, "type": "database", "label": "baseline.json", "sublabel": "all 1.0, not rewritten", "explanation": "Written once from the full reviewed set with --write-baseline (2026-11-23). This run did not rewrite it." },
+    { "id": "pass", "lane": "gate", "col": 5, "type": "external", "emphasis": true, "label": "Run 2: all 1.0", "sublabel": "exit 0, p50 6.9 s, p95 12.1 s" },
+    { "id": "regress", "lane": "fail", "col": 5, "type": "security", "label": "Run 1: 50/51", "sublabel": "exit 1, lesson-03", "explanation": "The new Understand prompt (student intents) shortened a lesson title ('Length Measurements within 120 Units' -> 'Length measurements'), so Resolve asked for a state. Fix: one line in understand.py, 'for a lesson, the lesson title exactly as written'. Then run 2 passed." }
+  ],
+  "edges": [
+    { "id": "g1", "from": "cases", "to": "ask", "label": "reviewed cases", "variant": "emphasis" },
+    { "id": "g2", "from": "ask", "to": "pipeline", "label": "question", "variant": "emphasis" },
+    { "id": "g3", "from": "pipeline", "to": "score", "label": "reply + meta", "variant": "emphasis" },
+    { "id": "g4", "from": "score", "to": "compare", "label": "6 averages", "variant": "emphasis" },
+    { "id": "g5", "from": "baseline", "to": "compare", "label": "old scores", "role": "branch" },
+    { "id": "g6", "from": "compare", "to": "pass", "label": "no drop", "variant": "emphasis" },
+    { "id": "g7", "from": "compare", "to": "regress", "label": "any drop", "role": "error", "variant": "security" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Why it ran", "items": ["Understand got 3 student intents", "Curriculum answers must not change", "Required by the C2 design"] },
+    { "dot": "amber", "title": "What happened", "items": ["Run 1: lesson-03 failed (title shortened)", "Fix: keep lesson titles exactly as written", "Run 2: every gated metric 1.0"] },
+    { "dot": "rose", "title": "Limits", "items": ["Gold answers come from the same KG tools", "Checks ids and status, not wording", "Needs scripts.serve, Neo4j and Ollama running"] }
+  ]
+}

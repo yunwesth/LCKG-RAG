@@ -16,3 +16,19 @@ https://claude.ai/artifact/25EhYexz22kDXQm7Qeijhg
 
 ****archify-diagrams/student-analytics.html****
 - Planned student analytics tool, two Archify diagrams in English in one tabbed page: full structure (existing KG path plus the planned student branch, student_tools and Postgres, marked "(planned)") and how the student tool answers a teacher (workflow with lanes for orchestrator, stops, student_tools and the KG link). Design diagrams: the student parts are not built yet. Candidates: docs/archify-diagrams/student-analytics-*.candidate.json. Not published as an artifact.
+
+****archify-diagrams/understand-step.html****
+- How the current Understand step works, one Archify workflow diagram in English, drawn from orchestrator/understand.py and the routing in graph.py: pick turns (user turns plus the last assistant turn, last 6, 1000 characters, defang), system prompt plus conversation, Ollama call with the JSON schema as format, pydantic parse (blank becomes null; invalid fails closed as unsupported), then the small-talk check routes to chat, everything else to Resolve. Candidate: docs/archify-diagrams/understand-step.candidate.json.
+https://claude.ai/artifact/MrqydRBRuraWgWg37DiR3w
+
+****archify-diagrams/student-understand-step.html****
+- Proposed Understand step for the student analytics tool (planned, POC C1, not built), one Archify workflow diagram in English. Each part is marked added, modified or unchanged against today's Understand: same turn picking, defang and fail-closed parse, plus three new intents (section summary, student progress, reteach) and two name fields (section, student; copied as written, never guessed); student intents route to a new "Resolve who" step that matches the name in Postgres. Candidate: docs/archify-diagrams/student-understand-step.candidate.json.
+https://claude.ai/artifact/QSTczLFmDkR4UVnUEkjmTX
+
+****archify-diagrams/student-analytics-pocs.html****
+- Student analytics POCs in one Archify workflow diagram in English: columns are the steps (1 read-only access; 2 data POCs and the C2 design; 3 model checks C1 + C3; 4 build; 5 demo C4 + D1 + D2; after the demo B1 + B2), lanes are the POC groups (A section, A student, A questions, C agent, D demo, B KG link), color is status (passed, design approved, not started, deferred). Each node's Explain text says what the POC tests and its result. Status as of 2026-12-04. Candidate: docs/archify-diagrams/student-analytics-pocs.candidate.json.
+https://claude.ai/artifact/5TtrXdtmM83DMLN9HPGxUz
+
+****archify-diagrams/c3-and-gate.html****
+- How two tests worked, two Archify workflow diagrams in English on one tabbed page (tabs load c3-number-check.html and eval-gate-51.html). POC C3: live demo data -> real evidence builders -> synthesize_student 10 runs per question -> verify_student number and claim check, plus a planted wrong number on a copy of every draft; final run 7 results (38 shown, 1 code-written fallback, 1 refused, planted 40/40, notes 40/40 = PASS). 51-case gate: eval_set.jsonl -> HTTP to scripts.serve -> score each case -> compare 6 metrics with baseline.json (tolerance 0); run 1 failed on lesson-03 (lesson title shortened), run 2 all 1.0. Sources: docs/studentAnalytics/POC5-result.md, docs/studentAnalytics/scripts/poc_c3.py, evals/, scripts/run_evals.py. Candidates: docs/archify-diagrams/c3-number-check.candidate.json, eval-gate-51.candidate.json.
+https://claude.ai/artifact/DBBiQvUbHpMR4ifDyaThrM

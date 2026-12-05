@@ -1,0 +1,64 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Student analytics POCs: what each one tests, in what order, and where it stands (2026-12-04)",
+    "output": "student-analytics-pocs.html",
+    "locale": "en",
+    "feedback_links": false,
+    "quality_profile": "showcase",
+    "legend": {
+      "entries": {
+        "backend": { "label": "Passed" },
+        "database": { "label": "Design approved" },
+        "cloud": { "label": "Not started" },
+        "security": { "label": "Deferred until after the demo" }
+      }
+    }
+  },
+  "lanes": [
+    { "id": "sec", "label": "A. Data: section" },
+    { "id": "stu", "label": "A. Data: student" },
+    { "id": "que", "label": "A. Data: questions" },
+    { "id": "agent", "label": "C. Agent pipeline" },
+    { "id": "demo", "label": "D. Demo" },
+    { "id": "kg", "label": "B. KG link", "variant": "exception" }
+  ],
+  "phases": [
+    { "id": "s1", "label": "Step 1", "fromCol": 0, "toCol": 0 },
+    { "id": "s2", "label": "Step 2: data POCs", "fromCol": 1, "toCol": 1 },
+    { "id": "s3", "label": "Step 3: model POCs", "fromCol": 2, "toCol": 2 },
+    { "id": "s4", "label": "Step 4: build", "fromCol": 3, "toCol": 3, "variant": "emphasis" },
+    { "id": "s5", "label": "Step 5: demo", "fromCol": 4, "toCol": 4 },
+    { "id": "s6", "label": "After the demo", "fromCol": 5, "toCol": 5, "variant": "dashed" }
+  ],
+  "mainPath": ["a1", "a23", "c13", "build", "demo"],
+  "nodes": [
+    { "id": "a1", "lane": "sec", "col": 0, "type": "backend", "tag": "PASS", "label": "A1 Read-only access", "sublabel": "app_reader: SELECT yes, writes refused", "explanation": "Connect from Python as app_reader. Passed: SELECT works (960 students, 248 sections, 1,840 assessments); INSERT, UPDATE, DELETE, TRUNCATE, CREATE all refused (42501). Every other POC uses this read-only connection. Result: docs/studentAnalytics/POC1-result.md." },
+    { "id": "a23", "lane": "sec", "col": 1, "type": "backend", "tag": "PASS", "label": "A2 + A3 Section", "sublabel": "find a class, mastery per standard", "explanation": "A2: find a section by name, or by name and teacher. 'Algebra 1 (3)' exists twice, so the tool asks 'which one?' with teacher names; the co-teacher reaches the class whose data is stored under the other teacher's row. A3: mean mastery per standard, weakest first; matches a recomputation from raw answers (167/167). Result: POC2-result.md." },
+    { "id": "a45", "lane": "stu", "col": 1, "type": "backend", "tag": "PASS", "label": "A4 + A5 Student", "sublabel": "find a student, cumulative trend", "explanation": "A4: lookup by full name, last name, id or SIS id gives one student; partial names give a capped 'which one?' list; misspelled or unknown names give 'not found', never a guess. A5: three cumulative snapshots (MP1, MP2, Current) in date order, a standard in two classes shown per class. Result: POC3-result.md." },
+    { "id": "a6", "lane": "que", "col": 1, "type": "backend", "tag": "PASS", "label": "A6 Questions", "sublabel": "% correct, most-missed per standard", "explanation": "Answer kinds (full, partial, no response) read correctly; per-question table matches an independent tally; most-missed questions per standard work, which the demo reteach answer uses. Gap: question texts are placeholders. Result: POC4-result.md." },
+    { "id": "c2", "lane": "agent", "col": 1, "type": "database", "tag": "APPROVED", "label": "C2 Design", "sublabel": "new student branch in the pipeline", "explanation": "Paper design written while the data POCs ran: after Understand, a student branch resolve_subject -> fetch_analytics -> synthesize_student -> verify_student, new package student_tools behind a Protocol, code-written notes and facts table, Retrieve untouched. Approved 2026-12-04: docs/studentAnalytics/C2-design.md." },
+    { "id": "c13", "lane": "agent", "col": 2, "type": "cloud", "tag": "NEXT", "label": "C1 + C3 Model checks", "sublabel": "routing right, numbers unchanged", "explanation": "Scratch prompts to qwen3:14b, no pipeline change. C1: Understand gets the 3 student question types right in at least 14 of 15 and sends no curriculum question to the student path. C3: given a number table written by code, the model never changes a number in 10 runs, a number check catches a planted wrong number, and every code-written note survives." },
+    { "id": "build", "lane": "agent", "col": 3, "type": "cloud", "label": "Build the student path", "sublabel": "tests first, add-don't-edit", "explanation": "Real code after C2 approval and step 3: extend understand.py (C1), add the C2 branch behind a student-data Protocol with unit tests on fakes, Verify checks every number (C3), connection settings in .env, new student eval cases (reviewed=false, owner reviews)." },
+    { "id": "demo", "lane": "demo", "col": 4, "type": "cloud", "label": "C4 + D1 + D2", "sublabel": "timing, Open WebUI, demo script", "explanation": "One end-to-end run: C4 measures the time per question (not a blocker, the video is edited); D1 checks the answers in Open WebUI with the super account and decides what is on screen; D2 fixes 3-5 demo questions (candidate Smith0010's Algebra 1 (3)) plus one 'which one?' moment. Then rerun the 51-case gate so curriculum answers did not change." },
+    { "id": "b12", "lane": "kg", "col": 5, "type": "security", "tag": "LATER", "label": "B1 + B2 KG link", "sublabel": "code match, prerequisites", "explanation": "Deferred by the owner until after the demo. B1: map student standard codes to KG codes (baseline 63 of 121 match). B2: weak standard -> NJ node -> aligned standard -> buildsTowards prerequisites (works for about 20 high-school math codes). The C2 design leaves a slot (link_kg) so this needs no rewrite." }
+  ],
+  "edges": [
+    { "id": "e1", "from": "a1", "to": "a23", "label": "connection", "variant": "emphasis" },
+    { "id": "e2", "from": "a1", "to": "a45", "label": "connection", "role": "branch" },
+    { "id": "e3", "from": "a1", "to": "a6", "label": "connection", "role": "branch" },
+    { "id": "e4", "from": "a23", "to": "c13", "label": "real names, tables", "variant": "emphasis" },
+    { "id": "e5", "from": "a45", "to": "c13", "role": "branch" },
+    { "id": "e6", "from": "a6", "to": "c13", "role": "branch" },
+    { "id": "e7", "from": "c2", "to": "build", "label": "approved design", "role": "branch" },
+    { "id": "e8", "from": "c13", "to": "build", "label": "both pass", "variant": "emphasis" },
+    { "id": "e9", "from": "build", "to": "demo", "label": "working path", "variant": "emphasis" },
+    { "id": "e10", "from": "demo", "to": "b12", "label": "after recording", "variant": "dashed", "role": "async" }
+  ],
+  "cards": [
+    { "dot": "emerald", "title": "Where we are", "items": ["All data POCs passed (A1-A6)", "C2 design approved", "Next: C1 + C3 model checks, then the build"] },
+    { "dot": "cyan", "title": "What the demo answers", "items": ["How is a section doing? (weakest standards first)", "How is a student doing? (cumulative trend)", "What should I reteach? (weak standards + most-missed questions)"] },
+    { "dot": "rose", "title": "Rules", "items": ["Steps 1-3 are throwaway scripts; pipeline code waits for step 4", "Numbers are written by code; the model only summarises", "Never guess a student or section: ask 'which one?'"] }
+  ]
+}

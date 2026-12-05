@@ -1,0 +1,62 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "POC C3: does the model keep the code-written numbers? (final run 7: PASS)",
+    "output": "c3-number-check.html",
+    "locale": "en",
+    "feedback_links": false,
+    "quality_profile": "showcase",
+    "legend": {
+      "entries": {
+        "database": { "label": "Live synthetic data" },
+        "backend": { "label": "Plain code (no model)" },
+        "cloud": { "label": "LLM call (Ollama)" },
+        "security": { "label": "Check or test trap" },
+        "external": { "label": "Outcome (of 40 runs)" }
+      }
+    }
+  },
+  "lanes": [
+    { "id": "pg", "label": "Postgres (app_reader)" },
+    { "id": "code", "label": "Code (evidence)" },
+    { "id": "llm", "label": "Ollama qwen3:14b" },
+    { "id": "check", "label": "verify_student" },
+    { "id": "trap", "label": "Planted copy", "variant": "exception" },
+    { "id": "res", "label": "Result" }
+  ],
+  "phases": [
+    { "id": "p1", "label": "Same evidence every run", "fromCol": 0, "toCol": 1 },
+    { "id": "p2", "label": "10 runs per question", "fromCol": 2, "toCol": 3, "variant": "emphasis" },
+    { "id": "p3", "label": "Count and judge", "fromCol": 4, "toCol": 5 }
+  ],
+  "mainPath": ["data", "evidence", "synth", "verify", "shown", "verdict"],
+  "nodes": [
+    { "id": "data", "lane": "pg", "col": 0, "type": "database", "label": "4 demo questions", "sublabel": "1 class, 1 student, read-only", "explanation": "Live synthetic data, read-only as app_reader. Class summary and class reteach for Algebra 1 (3) with Smith0010; student progress and student reteach for Jane0241 Doe0241." },
+    { "id": "evidence", "lane": "code", "col": 1, "type": "backend", "label": "Build evidence", "sublabel": "real builders, numbers pre-formatted", "explanation": "The pipeline's own evidence builders (orchestrator/student/evidence.py). Code formats every number (e.g. 78.3%), adds snapshot dates, bands, the share of students who mastered (m of n), and the fixed notes. Built once per question, so every run sees the same evidence." },
+    { "id": "synth", "lane": "llm", "col": 2, "type": "cloud", "label": "synthesize_student", "sublabel": "default temperature, cites [n]", "explanation": "The real synthesize step, run 10 times per question (40 drafts). Default temperature on purpose: at temperature 0 every run would be the same. The model writes only a short summary that cites evidence rows as [n]." },
+    { "id": "verify", "lane": "check", "col": 3, "type": "security", "label": "Number + claim check", "sublabel": "every number in a cited row", "explanation": "verify_student: every number in the draft must appear in a row the sentence cites or names; codes must exist; no links or markup. The claim check (claims.py) rejects five fixed misreadings, e.g. an average read as a share of students, a wrong band word, a trend direction that contradicts the row." },
+    { "id": "plant", "lane": "trap", "col": 3, "type": "security", "label": "Plant a wrong number", "sublabel": "first number -> 12.3%", "explanation": "A copy of every draft gets its first number replaced (or a sentence with 12.3% added), then goes through the same verify_student. The check must refuse it every time." },
+    { "id": "shown", "lane": "res", "col": 4, "type": "external", "label": "Model text shown", "sublabel": "38 / 40", "explanation": "All checks passed, so the teacher sees the model's summary plus the code-written notes and facts table. Read by hand: every 'X% of students mastered' matched the share code computed." },
+    { "id": "fallback", "lane": "code", "col": 4, "type": "backend", "label": "Code-written fallback", "sublabel": "1 / 40: sentence + table", "explanation": "The claim check failed, so code replaced the model text with its own sentence and the facts table. The one case was a real misreading: '87.7% of students mastered' where 87.7% is the class average (the true share is 75.0%, 18 of 24)." },
+    { "id": "refused", "lane": "check", "col": 4, "type": "security", "label": "Refused", "sublabel": "1 / 40", "explanation": "Number or citation check failed: student reteach run 10 put question numbers 1 and 4 in a sentence that cited a different row." },
+    { "id": "caught", "lane": "trap", "col": 4, "type": "external", "label": "Planted number refused", "sublabel": "40 / 40" },
+    { "id": "verdict", "lane": "res", "col": 5, "type": "external", "emphasis": true, "label": "C3 PASS", "sublabel": "notes kept 40 / 40", "explanation": "Pass rule (poc_c3.py): planted number refused in all 40, every code-written note in all 40 replies, and model text not shown in at most 4 of 40. Run 7: 38 shown, 1 fallback, 1 refused. Runs 1-6 found and fixed check rules that were too strict and a missing share-mastered number in the evidence." }
+  ],
+  "edges": [
+    { "id": "e1", "from": "data", "to": "evidence", "label": "rows", "variant": "emphasis" },
+    { "id": "e2", "from": "evidence", "to": "synth", "label": "numbered evidence", "variant": "emphasis" },
+    { "id": "e3", "from": "synth", "to": "verify", "label": "draft", "variant": "emphasis" },
+    { "id": "e4", "from": "synth", "to": "plant", "label": "copy", "role": "branch", "variant": "dashed" },
+    { "id": "e5", "from": "verify", "to": "shown", "label": "all pass", "variant": "emphasis" },
+    { "id": "e6", "from": "verify", "to": "fallback", "label": "claim wrong", "role": "branch" },
+    { "id": "e7", "from": "verify", "to": "refused", "label": "number wrong", "role": "error", "variant": "security" },
+    { "id": "e8", "from": "plant", "to": "caught", "label": "same check", "role": "branch", "variant": "security" },
+    { "id": "e9", "from": "shown", "to": "verdict", "label": "count", "variant": "emphasis" }
+  ],
+  "cards": [
+    { "dot": "emerald", "title": "Pass rule", "items": ["Planted wrong number refused 40/40", "Every code-written note in the reply 40/40", "Model text shown in at least 36/40"] },
+    { "dot": "amber", "title": "Runs 1-7", "items": ["Run 3: per-sentence check too strict (17/40)", "Run 4: right number, wrong meaning -> claim check built", "Run 6: code lacked the share mastered -> added", "Run 7: 38 / 1 / 1, PASS"] },
+    { "dot": "rose", "title": "Not covered", "items": ["Sentences with no numbers", "Wordings outside the fixed patterns", "4 questions x 10 runs on demo data only"] }
+  ]
+}
