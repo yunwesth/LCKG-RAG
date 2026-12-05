@@ -10,9 +10,10 @@ from pathlib import Path
 import pytest
 
 from orchestrator.state import Intent, State, Status
+from orchestrator.student import claims
 from orchestrator.student import evidence as ev
 from orchestrator.student.fetch import BUILDERS
-from orchestrator.student.models import Analytics, StudentRules
+from orchestrator.student.models import Analytics, StudentRow, StudentRules
 from orchestrator.student.synthesize import SYSTEM
 from orchestrator.student.verify import verify_student
 from student_tools.models import (
@@ -71,7 +72,6 @@ GOOD = [
     ("class summary", "Algebra 1 (3) with Smith0010 has 24 students and is tracking 7 standards as of 2027-02-12 [1]. The class is performing best on A.SSE.A.1 with an average of 92.5% [7], F.LE.A.1 with 93.8% [8], and A.CED.A.1 with 91.1% [6], all marked as mastered. Performance on S.ID.B.6 is near mastery with an average of 78.3% [2], but this standard has little evidence due to fewer than 3 questions. A.REI.B.3 is mastered with an average of 87.7% [3], and A.REI.3 (earlier code) also shows mastery with 87.7% [4]."),
     ("class summary", "Algebra 1 (3) with Smith0010 has 24 students and is tracking 7 standards as of 2027-02-12 [1]. The standard with the lowest mastery is S.ID.B.6, which has an average of 78.3% and is marked as \"near,\" with a note that there is \"little evidence\" due to fewer than 3 questions [2]. A.REI.B.3 has an average of 87.7% and is marked as \"mastered,\" based on 11 questions [3]. A.REI.3 (earlier code) also has an average of 87.7% and is marked as \"mastered,\" based on 17 questions [4]. F.IF.B.4 has an average of 89.6% and is marked as \"mastered,\" based on 11 questions [5]."),
     ("student progress", "Jane0241 Doe0241 is showing mixed progress across several standards, with some areas showing improvement and others remaining stable or declining [1]. The most notable standards are F.BF.B.3 — Identify the effect on a graph of replacing f(x) by f(x) + k, k f(x), f(kx) and f(x + k) (42.9%, down 57.1 points since 2026-27 MP1) [4], 6.1.12.GEOGI.12.A — Analyze the impact of Cold War policies around the world (42.9%, down 7.1 points since 2026-27 MP1) [3], F.IF.C.7.B — Graph square root, cube root and piecewise-defined functions (33.3%, up 8.3 points since 2026-27 MP1) [2], and A.REI.A.2 — Solve rational and radical equations in one variable (46.7%, up 26.7 points since 2026-27 MP1) [6]. The latest snapshot is dated 2027-02-12 [1]."),
-    ("student progress", "Jane0241 Doe0241 is currently showing mixed progress across various standards, with some areas showing improvement and others showing decline, as indicated by the latest snapshot on 2027-02-12 [1]. The standard F.IF.C.7.B — Graph square root, cube root and piecewise-defined functions has shown an increase from 25.0% to 33.3% [2], while F.BF.B.3 — Identify the effect on a graph of replacing f(x) by f(x) + k, k f(x), f(kx) and f(x + k) has dropped from 100.0% to 42.9% [3]. The standard 6.1.12.GEOGI.12.A — Analyze the impact of Cold War policies around the world has decreased from 50.0% to 42.9% [4], and A.REI.A.2 — Solve rational and radical equations in one variable has improved from 20.0% to 46.7% [5]."),
     ("student progress", "Jane0241 Doe0241 is showing mixed progress across multiple standards, with some areas improving and others declining [1]. The most relevant standards are F.BF.B.3 (42.9%, down 57.1 points since 2026-27 MP1) [4], 6.1.12.GEOGI.12.A (42.9%, down 7.1 points since 2026-27 MP1) [3], F.LE.A.4 (43.8%, up 18.8 points since 2026-27 MP1) [5], and A.REI.A.2 (46.7%, up 26.7 points since 2026-27 MP1) [6]. The latest snapshot is Current (2027-02-12) [1], and no new assessments have been recorded on these standards since 2027-01-29 [4]."),
     ("student progress", "Jane0241 Doe0241 is a grade 11 student with 33 standards across 6 classes, and the latest data is from 2027-02-12 [1]. The most relevant standards include F.BF.B.3, which shows a significant drop from 100.0% to 42.9% [4], F.IF.C.7.B, which has improved from 25.0% to 33.3% [2], A.REI.A.2, which increased from 20.0% to 46.7% [6], and 6.1.12.GEOGI.12.A, which decreased from 50.0% to 42.9% [3]. The scores are cumulative since the first school day, and no new assessments have been added since 2027-01-29 for these standards."),
     ("student reteach", "Jane0241 Doe0241 should review standards related to graphing functions and analyzing Cold War policies, as these areas show the most need for improvement [1]. The standard F.IF.C.7.B — Graph square root, cube root and piecewise-defined functions has a current score of 33.3% [2], and F.BF.B.3 — Identify the effect on a graph of replacing f(x) by f(x) + k, k f(x), f(kx) and f(x + k) has a current score of 42.9% [4]. Additionally, the standard 6.1.12.GEOGI.12.A — Analyze the impact of Cold War policies around the world has a current score of 42.9% [3]. The scores for these standards have not changed since 2027-01-29 [2], indicating a need for focused review and practice."),
@@ -192,8 +192,8 @@ GOOD_PROBES = [
     ("student progress", "Jane0241 Doe0241 improved on A.REI.A.2 but declined on F.BF.B.3 [1][6][4]."),
     ("student progress", "Unlike F.BF.B.3 [4], A.REI.A.2 improved [6]."),
     ("student progress", "F.BF.B.3 dropped to 42.9% [4], a larger decline than F.LE.A.4, which improved [5]."),
-    ("student reteach", "She needs to improve on F.BF.B.3 [3] and 6.1.12.GEOGI.12.A [4]."),
-    ("student reteach", "These standards need improvement: F.BF.B.3 [3] and 6.1.12.GEOGI.12.A [4]."),
+    ("student reteach", "She needs to improve on F.BF.B.3 [4] and 6.1.12.GEOGI.12.A [3]."),
+    ("student reteach", "These standards need improvement: F.BF.B.3 [4] and 6.1.12.GEOGI.12.A [3]."),
     ("class summary", "On A.REI.B.3, 18 of 24 students mastered the standard [3]."),
     ("class summary", "S.ID.B.6 averages 78.3%, below the 80.0% mastered cut-off, so it is near [2]."),
     ("class summary", "S.ID.B.6 rests on fewer than 3 questions [2]."),
@@ -720,3 +720,183 @@ def test_f4b_negated_mastery_or_code_between_that_fits_passes(draft):
     out = verify("class summary", draft)
     assert out["status"] is Status.ANSWERED and out["verify_reason"].startswith("passed"), out["verify_reason"]
 
+
+
+# --- falsification F2 (R2, owner 2026-12-05): a number and a citation belong to their own standard's unit ----------
+# A unit runs from a code to the next code in a clause. A clause whose units cannot be read (a list of codes with
+# their numbers after it) keeps the old any-code rule (owner F2-a: loose). No alias for earlier codes: A.REI.3 and
+# A.REI.B.3 are separate rows with different numbers (planner review).
+F2_BAD = [
+    ("class summary", ("The class has strong mastery in A.CED.A.1 (87.5% of students mastered [2]), F.LE.A.1 (95.8% of "
+                       "students mastered [8]).")),                                  # S2 citation_moved
+    ("class summary", "The standard S.ID.B.6 has 78.3% of students mastered [3]."),
+    ("class summary", "A.REI.B.3 has 75.0% of students mastered [2]."),
+    ("class summary", ("The class shows strong mastery on A.REI.B.3 (95.8% mastered) [7], F.LE.A.1 (95.8% mastered) "
+                       "[8].")),                                                     # S2 number_on_other_standard
+    ("class summary", "A.REI.B.3 has an average of 89.6% [3] and F.IF.B.4 has 87.7% [5]."),   # swap in one clause
+    ("class summary", "A.REI.3 has 75.0% of students mastered [4]."),               # no alias leak
+    ("class reteach", "The class should reteach A.REI.B.3, where 75.0% of students mastered it [2]."),
+    ("student progress", "F.IF.C.7.B is at 33.3% [4], and F.BF.B.3 is at 42.9% [2]."),
+]
+F2_GOOD = [
+    ("class summary", ("The class is performing best on A.SSE.A.1 with an average of 92.5% [7], F.LE.A.1 with 93.8% [8], "
+                       "and A.CED.A.1 with 91.1% [6], all marked as mastered.")),
+    ("class summary", "F.IF.B.4, A.CED.A.1, and F.LE.A.1 show 89.6%, 91.1% and 93.8% [5][6][8]."),
+    ("class summary", "S.ID.B.6 and A.REI.B.3 have averages of 78.3% and 87.7%, respectively [2][3]."),
+    ("class summary", "A.REI.3, the earlier code of A.REI.B.3, has 70.8% of students mastered [4]."),
+    ("class summary", "A.REI.B.3 (87.7%) trails F.LE.A.1 (93.8%) [3][8]."),
+    ("class summary", "Averages range from 89.6% to 93.8% across F.IF.B.4 and F.LE.A.1 [5][8]."),
+    ("class summary", "S.ID.B.6 has 78.3% [2] against 93.8% for F.LE.A.1 [8]."),
+    ("class summary", "A.CED.A.1 has 87.5% of students mastered [6], and 95.8% of students mastered F.LE.A.1 [8]."),
+]
+
+
+@pytest.mark.parametrize(("label", "draft"), F2_BAD)
+def test_f2_a_number_or_citation_of_another_standards_row_never_keeps_the_model_text(label, draft):
+    out = verify(label, draft)
+    assert not out["verify_reason"].startswith("passed"), out["verify_reason"]
+
+
+@pytest.mark.parametrize(("label", "draft"), F2_GOOD)
+def test_f2_true_units_lists_and_ranges_keep_the_model_text(label, draft):
+    out = verify(label, draft)
+    assert out["verify_reason"].startswith("passed"), out["verify_reason"]
+
+
+# --- owner decision 3 (b), 2026-12-05: a quantifier claim must fit EVERY standard it names, per clause -------------
+def _row(ref: int, code: str, mastered: int, near: int, not_yet: int) -> StudentRow:
+    roles: dict[str, list[str]] = {}
+    for band, n in (("mastered", mastered), ("near", near), ("not yet", not_yet)):
+        roles.setdefault(str(n), []).append(f"band_count:{band}")
+    return StudentRow(ref=ref, kind="standard", cite_id=f"s:{code}", title=f"{code} — a standard", roles=roles)
+
+
+MIXED = [StudentRow(ref=1, kind="subject", cite_id="s", title="A class"),
+         _row(2, "X.AB.1", 20, 3, 1), _row(3, "Y.CD.2", 6, 8, 10)]
+
+
+def _claim(sentence: str) -> str | None:
+    return claims.check(MIXED, [(sentence, MIXED)])
+
+
+@pytest.mark.parametrize("sentence", [
+    "Most students mastered X.AB.1 and Y.CD.2 [2][3].",
+    "Most students have mastered X.AB.1 [2] and Y.CD.2 [3].",
+])
+def test_decision3_a_quantifier_over_several_standards_must_fit_all_of_them(sentence):
+    assert _claim(sentence) is not None
+
+
+@pytest.mark.parametrize("sentence", [
+    "Most students mastered X.AB.1 [2], while Y.CD.2 needs work [3].",
+    "Unlike Y.CD.2, most students mastered X.AB.1 [2].",
+    "Most students mastered X.AB.1 [2], but most on Y.CD.2 did not [3].",
+])
+def test_decision3_a_quantifier_is_scoped_to_its_own_clause(sentence):
+    assert _claim(sentence) is None, _claim(sentence)
+
+
+def test_decision3_most_on_a_second_code_did_not_is_checked():
+    # rag review example: true for S.ID.B.6 (18 of 23 mastered), false for A.REI.B.3 (18 of 24 mastered)
+    out = verify("class summary", "Most students on S.ID.B.6 mastered it [2], but most on A.REI.B.3 did not [3].")
+    assert out["verify_reason"].startswith("fallback"), out["verify_reason"]
+
+
+def test_decision3_a_list_of_mastered_codes_is_checked_whole():
+    out = verify("class summary", "Most students mastered A.CED.A.1, F.LE.A.1, and A.SSE.A.1 [6][7][8].")
+    assert out["verify_reason"].startswith("passed"), out["verify_reason"]
+    assert _claim("Most students mastered X.AB.1, and Y.CD.2 [2][3].") is not None
+
+
+# C3 run 4 draft once kept as "good": it cites F.BF.B.3 as [3] and 6.1.12.GEOGI.12.A as [4], the other way round.
+# Both rows hold 42.9%, so only F2's citation-per-unit rule sees it (falsification F2: a citation slip)
+F2_CAUGHT_SLIP = [
+    ("student progress", "Jane0241 Doe0241 is currently showing mixed progress across various standards, with some areas showing improvement and others showing decline, as indicated by the latest snapshot on 2027-02-12 [1]. The standard F.IF.C.7.B — Graph square root, cube root and piecewise-defined functions has shown an increase from 25.0% to 33.3% [2], while F.BF.B.3 — Identify the effect on a graph of replacing f(x) by f(x) + k, k f(x), f(kx) and f(x + k) has dropped from 100.0% to 42.9% [3]. The standard 6.1.12.GEOGI.12.A — Analyze the impact of Cold War policies around the world has decreased from 50.0% to 42.9% [4], and A.REI.A.2 — Solve rational and radical equations in one variable has improved from 20.0% to 46.7% [5]."),
+]
+
+
+@pytest.mark.parametrize(("label", "draft"), F2_CAUGHT_SLIP)
+def test_f2_a_c3_draft_with_swapped_citations_no_longer_keeps_the_model_text(label, draft):
+    out = verify(label, draft)
+    assert "citation of another standard" in out["verify_reason"], out["verify_reason"]
+
+
+# F2, from the S2 rerun: a code named again, an "earlier code of" aside, and a last list item with no code
+F2_MORE_BAD = [
+    ("class summary", ("Performance on A.REI.B.3 (75.0% mastered) [2] and S.ID.B.6 (78.3% mastered) [2] is slightly "
+                       "lower, with little evidence due to fewer than 3 questions assessed for S.ID.B.6.")),
+    ("class reteach", ("Additionally, the standard A.REI.3, which is the earlier code of A.REI.B.3, has a class average "
+                       "score of 87.7% (mastered), with 70.8% of students mastered (17 of 24) [2].")),
+    ("class reteach", "Additionally, S.ID.B.6, the earlier code of A.REI.B.3, has a class average score of 87.7% [8]."),
+    ("student reteach", ("On 6.1.12.GEOGI.12.A, she answered incorrectly on U.S. History II Test 3 (Unit 3), question 2 "
+                         "[8], question 8 [9], and Algebra 2 Quiz 2 (Unit 2), question 1 [5].")),
+]
+F2_MORE_GOOD = [
+    ("class summary", ("Performance on A.REI.B.3 (75.0% mastered) [3] and S.ID.B.6 (78.3% mastered) [2] is slightly "
+                       "lower, with little evidence due to fewer than 3 questions assessed for S.ID.B.6.")),
+    ("class reteach", ("Additionally, the standard A.REI.3, which is the earlier code of A.REI.B.3, has a class average "
+                       "score of 87.7% (mastered), with 70.8% of students mastered (17 of 24) [8].")),
+    ("student reteach", ("On 6.1.12.GEOGI.12.A, she answered incorrectly on U.S. History II Test 3 (Unit 3), question 2 "
+                         "[8], question 8 [9], and U.S. History II Test 6 (Unit 3), question 6 [10].")),
+]
+
+
+@pytest.mark.parametrize(("label", "draft"), F2_MORE_BAD)
+def test_f2_repeated_codes_asides_and_list_tails_are_checked(label, draft):
+    out = verify(label, draft)
+    assert not out["verify_reason"].startswith("passed"), out["verify_reason"]
+
+
+@pytest.mark.parametrize(("label", "draft"), F2_MORE_GOOD)
+def test_f2_true_repeated_codes_asides_and_list_tails_keep_the_model_text(label, draft):
+    out = verify(label, draft)
+    assert out["verify_reason"].startswith("passed"), out["verify_reason"]
+
+
+# rag review of F2 + decision 3: true phrasings that must keep the model text
+@pytest.mark.parametrize(("label", "draft"), [
+    ("student progress", "She scored 33.3% in the standard F.IF.C.7.B [2] and 42.9% in the standard F.BF.B.3 [4]."),
+    ("student progress", "She scored 33.3% (not yet) on F.IF.C.7.B [2] and 42.9% (not yet) on F.BF.B.3 [4]."),
+    ("student progress", "She is at 33.3% on F.IF.C.7.B [2], and at 42.9% on the standard F.BF.B.3 [4]."),
+    ("class summary", "Most students are near or mastered on S.ID.B.6 [2] and A.REI.B.3 [3]."),
+])
+def test_rag_review_f2_true_phrasings_keep_the_model_text(label, draft):
+    out = verify(label, draft)
+    assert out["verify_reason"].startswith("passed"), out["verify_reason"]
+
+
+def test_near_or_mastered_counts_both_bands():
+    # 20 + 3 of 24 on X; 6 + 8 of 24 on Y: "most near or mastered" is true for X only
+    assert _claim("Most students are near or mastered on X.AB.1 [2].") is None
+    assert _claim("Most students are near or mastered on Y.CD.2 [3].") is None
+    assert _claim("Few students are near or mastered on X.AB.1 [2].") is not None
+
+
+# python review of F2 + decision 3: the ellipsis with a citation before the verb or several codes; numbers after the
+# last code
+@pytest.mark.parametrize("draft", [
+    "Most students on S.ID.B.6 [2] mastered it, but most on A.REI.B.3 [3] did not.",
+    "Most students on S.ID.B.6 [2] mastered it, but most on A.REI.B.3 [3] have not mastered it.",
+    "Most students on S.ID.B.6 [2] mastered it, but most on A.REI.B.3 [3] have not.",
+    "Most students on S.ID.B.6 [2] mastered it, but most on A.SSE.A.1 and A.REI.B.3 did not [7][3].",
+])
+def test_python_review_wrong_ellipsis_falls_back(draft):
+    out = verify("class summary", draft)
+    assert out["verify_reason"].startswith("fallback"), out["verify_reason"]
+
+
+def test_python_review_numbers_after_the_last_code_are_a_list():
+    out = verify("class summary", "A.REI.B.3 [3] and S.ID.B.6 [2] are at 87.7% and 78.3%.")
+    assert out["verify_reason"].startswith("passed"), out["verify_reason"]
+
+
+# C3 rerun on F2 (class reteach run 7): a question of the earlier code (A.REI.3) cited next to the new code
+# (A.REI.B.3) is the same standard by the code-written note; numbers stay strict per code (no alias for numbers)
+def test_c3_question_of_the_earlier_code_may_be_cited_with_the_new_code():
+    draft = ("The standard A.REI.B.3 has a class average score of 87.7% (mastered) [4], but specific questions show "
+             "variability, such as Algebra 1 Quiz 2 (Unit 2), question 13 with 66.7% of students fully right [5], and "
+             "Algebra 1 Quiz 8 (Unit 4), question 9 with 65.2% of students fully right [9].")
+    out = verify("class reteach", draft)
+    assert out["verify_reason"].startswith("passed"), out["verify_reason"]
+    assert not verify("class reteach", "S.ID.B.6 is weak, see Algebra 1 Quiz 8 (Unit 4), question 9 [9].")[
+        "verify_reason"].startswith("passed")

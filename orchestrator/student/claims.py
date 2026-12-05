@@ -71,10 +71,13 @@ _BAND_FIRST_COUNT = [re.compile(p, _I) for p in (
 )]
 # falsification F4: "most / few students <band>" must fit the named standard's band counts; most = more than half,
 # few = less than half. Only with a band word: "most students struggle with X" stays unchecked (owner, F4-a)
+# a code inside the quantifier check copy, where its dots are "_" (S_ID_B_6, 6_1_12_GEOGI_12_A)
+_CODE_SLOT = r"\w*_\w*\d\w*"
 _QUANTIFIER = re.compile(r"\b(most(?:\s+of\s+the)?|the\s+majority\s+of(?:\s+the)?|a\s+majority\s+of(?:\s+the)?|"
                          r"(?:nearly|almost|virtually)\s+all(?:\s+the)?|(?:only\s+)?a\s+few|few|very\s+few|"
-                         r"a\s+minority\s+of(?:\s+the)?|hardly\s+any)\s+(?:\d+\s+)?students\b([^.;,]{0,40}?)"
-                         r"\b(not\s+yet|near|mastered|mastering|mastery|master)\b", _I)
+                         r"a\s+minority\s+of(?:\s+the)?|hardly\s+any)(?:\s+(?:\d+\s+)?students\b|(?=\s+(?:on|in|for)\s+" + _CODE_SLOT + r"))"
+                         r"([^.;,]{0,40}?)"
+                         r"\b(near\s+or\s+(?:mastered|mastery)|mastered\s+or\s+near|not\s+yet|near|mastered|mastering|mastery|master)\b", _I)
 _COMPARATIVE = re.compile(r"\b(above|below|over|under|more than|less than|higher than|lower than|at least|at most|"
                           r"close to|about|nearly|almost|around|roughly|approximately)\s+" + _PCT, _I)
 # direction CLAIMS only: past or perfect verbs, "up/down N points", "a drop"; not advice ("needs to improve") or
@@ -192,6 +195,15 @@ _Q_NEGATION = re.compile(r"\b(?:not(?!\s+yet)|\w+n't|lacks?|lacking|without|no\s
 # what may stand next to one negation for "did not reach mastery" to be read as near + not yet; any other word
 # ("did not struggle with ... mastery", "not only") leaves the sentence unread (python + rag review of decision 2)
 _NEG_MASTERY_WORDS = frozenset(["have", "has", "had", "did", "do", "does", "are", "were", "is", "was", "can", "could", "be", "been", "still", "yet", "fully", "reach", "reached", "achieve", "achieved", "attain", "attained", "meet", "met", "show", "shown", "demonstrate", "demonstrated", "at", "of", "on", "in", "for", "the", "any", "to"])
+_CODE_LIST_ONLY = re.compile(r"\[\d+(?:\s*,\s*\d+)*\]|\b(?:and|or)\b|[\s,.;:()]", _I)
+_EXCLUDED = re.compile(r"\b(?:unlike|except(?:\s+for)?|other\s+than|apart\s+from|besides)\s+" + CODE.pattern, _I)
+# "..., but most on A.REI.B.3 did not [3].": a quantifier with only a negated auxiliary, read with the band before it
+_REFS_TEXT = r"\[\d+(?:\s*,\s*\d+)*\]"
+_SLOT_REFS = _CODE_SLOT + r"(?:\s*" + _REFS_TEXT + r")*"
+_ELLIPSIS = re.compile(r"\s*(?:most|the\s+majority)\s+(?:students\s+)?(?:on|in|for|with)\s+" + _SLOT_REFS
+                       + r"(?:(?:\s*,\s*|\s+and\s+)" + _SLOT_REFS + r")*\s+(?:did|do|does|have|has|had)(?:\s+not|n't)"
+                       r"(?:\s+(?:yet\s+)?(?:mastered|master|reached\s+mastery|reach\s+mastery)(?:\s+it)?)?\s*"
+                       r"(?:" + _REFS_TEXT + r"\s*)*[.,]?\s*$", _I)
 _NEAR_MASTERY = re.compile(r"\b(?:close\s+to|approaching|working\s+towards?|almost\s+at|nearing)\s*$", _I)
 
 
@@ -200,24 +212,60 @@ def _band_counts(row: StudentRow) -> dict[str, int]:
             if role.startswith("band_count:") and n.isdigit()}
 
 
+def _parts(text: str) -> list[tuple[int, int]]:
+    """Spans of the clauses of a sentence for the quantifier scope (owner decision 3). A part that holds nothing but codes,
+    citations and punctuation ("..., and A.SSE.A.1 [8]") belongs to the part before it (planner review: not
+    _value_clauses, whose list rule would join "..., while A.REI.B.3 needs work" to the claim before it)."""
+    spans: list[tuple[int, int]] = []
+    start = 0
+    for m in [*_CLAUSE.finditer(text), None]:
+        end = m.start() if m else len(text)
+        piece = text[start:end]
+        if spans and not _CODE_LIST_ONLY.sub("", CODE.sub("", piece)).strip():
+            spans[-1] = (spans[-1][0], end)
+        else:
+            spans.append((start, end))
+        start = m.end() if m else len(text)
+    return spans
+
+
+def _scope_codes(sentence: str, start: int, end: int) -> set[str]:
+    """The codes a claim in sentence[start:end] is about: not those after "unlike / except / other than" (planner)."""
+    part = _EXCLUDED.sub(" ", sentence[start:end])
+    return set(CODE.findall(part))
+
+
 def _quantifier(sentence: str, rows: Sequence[StudentRow], all_rows: Sequence[StudentRow]) -> str | None:
-    counted = [c for c in map(_band_counts, _named_scope(sentence, rows, all_rows)) if c]
-    if not counted:
-        return None
     # a code between quantifier and band ("most students on A.REI.B.3 have mastered it") must not end the gap at its
-    # dots (rag review of F4); the codes themselves are read by _named_scope from the original sentence
+    # dots (rag review of F4); the codes themselves are read from the original sentence (same positions)
     text = CODE.sub(lambda c: c.group(0).replace(".", "_"), sentence)
-    for m in _QUANTIFIER.finditer(text):
-        word, between = m.group(1).lower(), m.group(2).lower()
-        if _RELATIVE.match(between):             # "most students who ...": a relative clause, not a share claim
+    spans = _parts(sentence)      # same positions as text
+    last_band: tuple[str, ...] | None = None
+    for start, end in spans:
+        claims_here: list[Quantified] = []
+        for m in _QUANTIFIER.finditer(text, start, end):
+            word, between = m.group(1).lower(), m.group(2).lower()
+            if _RELATIVE.match(between):             # "most students who ...": a relative clause, not a share claim
+                continue
+            band = _band_of(m.group(3).lower(), between)
+            if band is not None:
+                many = not any(w in word for w in ("few", "minority", "hardly"))
+                claims_here.append(Quantified(m.group(0).strip(), band, many))
+                last_band = band
+        # "..., but most on A.REI.B.3 did not": the band of the claim before it, negated (rag review example)
+        e = _ELLIPSIS.match(text, start, end)
+        if e and last_band == ("mastered",):
+            claims_here.append(Quantified(e.group(0).strip(), ("near", "not yet"), True))
+        if not claims_here:
             continue
-        band = _band_of(m.group(3).lower(), between)
-        if band is None:
-            continue
-        many = not any(w in word for w in ("few", "minority", "hardly"))
-        # true for at least one standard in scope: several named standards must not turn a true claim into a fallback
-        if not any((sum(c.get(b, 0) for b in band) * 2 > sum(c.values())) == many for c in counted):
-            return f"quantifier does not fit the band counts: {m.group(0).strip()}"
+        codes = _scope_codes(sentence, start, end)
+        scope = [r for r in all_rows if codes & _code_of(r)] if codes else _named_scope(_EXCLUDED.sub(" ", sentence),
+                                                                                        rows, all_rows)
+        counted = [c for c in map(_band_counts, scope) if c]
+        for said, band, many in claims_here:
+            # owner decision 3 (b), 2026-12-05: true for EVERY standard the clause names, not just one
+            if not all((sum(c.get(b, 0) for b in band) * 2 > sum(c.values())) == many for c in counted):
+                return f"quantifier does not fit the band counts: {said}"
     return None
 
 
@@ -228,6 +276,8 @@ def _band_of(word: str, between: str) -> tuple[str, ...] | None:
     2026-12-05); a negated near or not yet ("not near mastery") stays unread."""
     negations = _Q_NEGATION.findall(between)
     negated = bool(negations)
+    if " or " in word:                           # "near or mastered": both bands
+        return None if negated else ("near", "mastered")
     if word.startswith("not"):
         return None if negated else ("not yet",)
     if word == "near" or _NEAR_MASTERY.search(between):
@@ -244,6 +294,12 @@ def _comparative(sentence: str, thresholds: set[str]) -> str | None:
         if m.group(2) not in thresholds:    # "below the 80.0% line" restates the band rule
             return f"comparative before a copied number: {m.group(1)} {m.group(2)}"
     return None
+
+
+class Quantified(NamedTuple):
+    said: str                      # as written
+    bands: tuple[str, ...]         # the bands counted
+    many: bool                     # "most" (True) or "few" (False)
 
 
 class Anchor(NamedTuple):
@@ -405,6 +461,9 @@ def _direction(sentence: str, trends: dict[str, list[StudentRow]], removed: Sequ
 
 
 _REFS = re.compile(r"\[(\d+(?:\s*,\s*\d+)*)\]")
+_EARLIER_NOTE = re.compile(r"(" + CODE.pattern + r") is the earlier code of (" + CODE.pattern + r")")
+_ASIDE = re.compile(r"\bearlier\s+code\s+of\s+(?:the\s+standard\s+)?$", _I)
+_REF_GROUP = re.compile(r"(?:\[\d+(?:\s*,\s*\d+)*\]\s*)+")
 _ROW_NUMBER = re.compile(r"(?<![\w.])(\d+(?:\.\d+)?%)|(?<![\w.])(\d+(?:\.\d+)?)\s+points\b", _I)
 
 
@@ -414,6 +473,11 @@ def _standard_of(row: StudentRow) -> set[str]:
     return tags or _code_of(row)
 
 
+# a number written before its code: the last word before the code, and words that end the number's claim
+_BAND_PAREN = re.compile(r"\(\s*(?:mastered|near|not\s+yet)\s*\)", _I)
+_FILLER = frozenset({"the", "standard", "code"})
+_LEADS = frozenset({"on", "for", "in", "across", "mastered", "mastering"})
+_JOINS = frozenset({"and", "or", "but", "while", "whereas", "than", "versus", "vs", "against", "compared"})
 _ENDS_IN_CODE = re.compile(CODE.pattern + r"(?:\s*\([^)]*\))?[\s,]*$")
 
 
@@ -431,31 +495,131 @@ def _value_clauses(sentence: str) -> list[str]:
     return [*out, carry] if carry else out
 
 
+def _number_unit(clause: str, end: int, codes: list[tuple[int, str]]) -> int | None:
+    """The unit of a number written before its code ("42.9% on F.BF.B.3", "95.8% of students mastered F.LE.A.1"): up
+    to four plain words, no "and / but / than", the last a lead-in word. None: the number belongs to the unit it is in."""
+    for i, (start, _) in enumerate(codes):
+        if start >= end:
+            # "33.3% (not yet) on the standard F.IF.C.7.B": a band in brackets and "the standard" do not count
+            words = _BAND_PAREN.sub(" ", clause[end:start]).split()
+            while words and words[-1].lower() in _FILLER:
+                words.pop()
+            if (0 < len(words) <= 4 and all(w.isalpha() for w in words) and words[-1].lower() in _LEADS
+                    and not any(w.lower() in _JOINS for w in words)):
+                return i
+            return None
+    return None
+
+
+def _units(clause: str, codes: list[tuple[int, str]], thresholds: set[str],
+           by_ref: dict[int, StudentRow]) -> tuple[dict[int, list[str]], dict[int, list[set[str]]]] | None:
+    """Numbers and single-standard citations per unit (index into `codes`), or None when the clause cannot be read
+    that way (owner F2-a: it keeps the any-code rule): a code with no number and no citation of its own (a list,
+    "respectively", an aside such as "A.REI.3, the earlier code of A.REI.B.3, ..."), or two numbers before the
+    first code ("from 89.6% to 93.8% across F.IF.B.4 and F.LE.A.1")."""
+    def unit_at(pos: int) -> int:
+        return max((i for i, (s, _) in enumerate(codes) if s <= pos), default=0)
+
+    numbers: dict[int, list[str]] = {}
+    cites: dict[int, list[set[str]]] = {}
+    used: set[int] = set()
+    groups = list(_REF_GROUP.finditer(clause))      # "[3][8]" and "[3, 8]" are one group
+    before_first = 0
+    for m in _ROW_NUMBER.finditer(clause):
+        number = m.group(1) or m.group(2)
+        if number in thresholds:
+            continue
+        before_first += m.start() < codes[0][0]
+        unit = _number_unit(clause, m.end(), codes)
+        if unit is None:
+            unit = unit_at(m.start())
+            # "... F.IF.C.7.B [2] and 42.9% xx F.BF.B.3 [4]": a number after its unit's citation with another code
+            # still to come may be that code's; do not guess (rag review), keep the any-code rule
+            later = [s for s, _ in codes if s > m.end()]
+            if later and any(codes[unit][0] < g.start() < m.start() for g in groups) \
+                    and not any(m.end() < g.start() < later[0] for g in groups):
+                return None
+        numbers.setdefault(unit, []).append(number)
+        used.add(unit)
+    for m in groups:
+        unit = unit_at(m.start())
+        used.add(unit)
+        standards = [_standard_of(r) for n in re.findall(r"\d+", m.group(0)) if (r := by_ref.get(int(n))) and _standard_of(r)]
+        # "A.REI.B.3 (87.7%) trails F.LE.A.1 (93.8%) [3][8]": a group citing rows of several standards is not tied to
+        # one unit (planner review); the subject row has no standard and may be cited anywhere
+        if standards and len(set().union(*standards)) == 1:
+            cites.setdefault(unit, []).append(standards[0])
+    # a code named again later ("..., for S.ID.B.6") is not a list item: it is read with its first unit (S2 rerun)
+    if before_first > 1 or {codes[i][1] for i in used} != {c for _, c in codes}:
+        return None
+    # "A.REI.B.3 [3] and S.ID.B.6 [2] are at 87.7% and 78.3%": a code with no number while another has several is a
+    # list (python review)
+    if len(codes) > 1 and any(len(v) > 1 for v in numbers.values()) and len(numbers) < len({c for _, c in codes}):
+        return None
+    return numbers, cites
+
+
+def _earlier_codes(notes: Sequence[str]) -> dict[str, set[str]]:
+    """Code -> codes of the same standard, from the code-written note "A.REI.3 is the earlier code of A.REI.B.3"."""
+    same: dict[str, set[str]] = {}
+    for note in notes:
+        for m in _EARLIER_NOTE.finditer(note):
+            same.setdefault(m.group(1), set()).add(m.group(2))
+            same.setdefault(m.group(2), set()).add(m.group(1))
+    return same
+
+
 def _attribution(sentence: str, all_rows: Sequence[StudentRow], thresholds: set[str],
-                 removed: Sequence[str]) -> str | None:
+                 removed: Sequence[str], same: dict[str, set[str]] | None = None) -> str | None:
     """A score, share or change in points must belong to a standard the clause names, and a cited question row must
     be tagged with one (rag review round 2,
-    HIGH 1: "F.BF.B.3 has a latest score of 33.3% [2]" took F.IF.C.7.B's number)."""
+    HIGH 1: "F.BF.B.3 has a latest score of 33.3% [2]" took F.IF.C.7.B's number).
+
+    Falsification F2 (owner 2026-12-05): in a clause that reads as units (a code, then its own numbers and citations),
+    a number must be that unit's standard's and a citation must point at a row of that standard. Otherwise
+    (owner F2-a) any standard the clause names will do, as before."""
     for text in removed:                       # copied descriptions may hold digits
         sentence = sentence.replace(text, " ")
     by_ref = {r.ref: r for r in all_rows}
+    before: set[str] = set()
     for clause in _value_clauses(sentence):
         codes = [(m.start(), m.group(0)) for m in CODE.finditer(clause)]
-        if not codes:
+        # ", and Algebra 2 Quiz 2 (Unit 2), question 1 [5]": a list tail with no code of its own is about the codes of
+        # the clause before it, for the question check (S2 rerun)
+        named = {c for _, c in codes} or before
+        before = named
+        if not named:
             continue
-        named = {c for _, c in codes}
         for m in _REFS.finditer(clause):
             for n in (int(x) for x in m.group(1).split(",")):
                 row = by_ref.get(n)
-                if row is not None and row.kind == "question" and not _standard_of(row) & named:
+                # a question of the earlier code belongs to the new code too (C3 rerun, class reteach run 7); only for
+                # questions: numbers stay strict per code
+                widened = named.union(*((same or {}).get(c, set()) for c in named))
+                if row is not None and row.kind == "question" and not _standard_of(row) & widened:
                     return f"question of another standard: [{n}] is tagged {', '.join(sorted(_standard_of(row)))}"
+        if not codes:
+            continue
+        # "A.REI.3, the earlier code of A.REI.B.3, has 70.8%": the aside's code is not a unit of its own (S2 rerun)
+        codes = [c for c in codes if not _ASIDE.search(clause, 0, c[0])]
+        units = _units(clause, codes, thresholds, by_ref) if codes else None
+        if units is not None:
+            numbers, cites = units
+            for i, (_, code) in enumerate(codes):
+                for std in cites.get(i, []):
+                    if code not in std:
+                        return f"citation of another standard: {code} cites a line of {', '.join(sorted(std))}"
+                rows = [r for r in all_rows if code in _standard_of(r)]
+                for number in numbers.get(i, []):
+                    if rows and not any(number in r.roles or number in r.bands for r in rows):
+                        return f"number of another standard: {number} next to {code}"
+            continue
         for m in _ROW_NUMBER.finditer(clause):
             number = m.group(1) or m.group(2)
             if number in thresholds:
                 continue
-            # any standard the clause names: pairing each number with the nearest code wrongly refused true lists
-            # ("..., respectively"), ranges ("from 87.7% to 93.8%") and asides ("A.REI.3, the earlier code of
-            # A.REI.B.3, has 70.8%"); a number swapped between two standards of one clause is not caught
+            # list-shaped clause (owner F2-a): any standard the clause names; pairing each number with the nearest
+            # code wrongly refused true lists ("..., respectively"), ranges and asides
             rows = [r for r in all_rows if named & _standard_of(r)]
             if rows and not any(number in r.roles or number in r.bands for r in rows):
                 return f"number of another standard: {number} next to {', '.join(sorted(named))}"
@@ -475,8 +639,9 @@ def check(all_rows: Sequence[StudentRow], sentences: Sequence[tuple[str, Sequenc
     titles = sorted({r.title.split(" — ", 1)[1] for r in all_rows if " — " in r.title}, key=len, reverse=True)
     removed = [*titles, *sorted({n for r in all_rows for n in r.notes}, key=len, reverse=True)]
     anchors = _anchor_patterns(all_rows)
+    same = _earlier_codes(notes)
     for sentence, rows in sentences:
-        problem = (_attribution(sentence, all_rows, thresholds, removed) or _share(sentence, rows, all_rows, thresholds) or _band_word(sentence, all_rows)
+        problem = (_attribution(sentence, all_rows, thresholds, removed, same) or _share(sentence, rows, all_rows, thresholds) or _band_word(sentence, all_rows)
                    or _band_count(sentence, rows, all_rows) or _quantifier(sentence, rows, all_rows)
                    or _comparative(sentence, thresholds)
                    or _direction(sentence, trends, removed, anchors))
