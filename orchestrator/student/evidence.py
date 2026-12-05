@@ -299,6 +299,21 @@ def _common_notes(current: Snapshot, rules: StudentRules, shown: Sequence[Standa
 
 
 # --- builders: one per intent (a new question type adds a builder, not an edit) ----------------------
+def _reteach_order(rows: Sequence[StudentRow], label: str) -> str:
+    """Owner 2026-12-05 (A): which standard sits on which line, in the order to reteach. Without it the model put [1]
+    (the class) after one standard and gave "this standard" the next line's numbers (C3, 5 of 10 class reteach)."""
+    listed = [r for r in rows if r.kind in ("standard", "trend")]
+    codes = [r.title.split(" — ")[0] for r in listed]
+    names = []
+    for r, code in zip(listed, codes, strict=True):
+        if r.title.endswith("(earlier code)"):          # the twin of a new code: same standard (rag review)
+            code += " (earlier code)"
+        elif codes.count(code) > 1 and r.facts:         # one standard in two of a student's classes (python review)
+            code += f" in {r.facts[0].split(', teacher')[0]}"
+        names.append(f"{code} [{r.ref}]")
+    return f"standards to reteach, {label}: {', '.join(names)}"
+
+
 def _weakest_classes(summary: SectionSummary) -> list[StandardScores]:
     return sorted(summary.standards, key=lambda s: (mean(s.scores), s.code))
 
@@ -365,6 +380,7 @@ def build_section_reteach(intent: str, section: SectionMatch, summary: SectionSu
             row.notes.append("no question on it was missed in this class")
         rows.append(row)
         rows += [_question_row(len(rows) + 1 + i, prefix, s.code, q, question_facts(q)) for i, q in enumerate(items)]
+    rows[0].facts.append(_reteach_order(rows, "weakest first"))
     notes = [*_common_notes(current, rules, weakest, 0, summary.truncated), NO_QUESTION_TEXT]
     if small:
         notes.append(_small_standards_note(small, rules))
@@ -393,6 +409,7 @@ def build_student_reteach(intent: str, student: StudentMatch, trend: StudentTren
     for t, items in questions:
         rows += [_question_row(len(rows) + 1 + i, f"{prefix}/section:{t.section_id}", t.code, q,
                                student_question_facts(q), share=False) for i, q in enumerate(items)]
+    rows[0].facts.append(_reteach_order(rows, "lowest latest score first"))
     notes = [*_common_notes(current, rules, weakest, 0, trend.truncated), NO_QUESTION_TEXT]
     return Analytics(intent=intent, student=student, snapshot=current, rows=rows, notes=notes, truncated=trend.truncated)
 

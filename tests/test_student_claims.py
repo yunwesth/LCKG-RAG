@@ -1031,3 +1031,45 @@ def test_codeless_clause_number_of_another_standard_falls_back(draft):
 def test_codeless_clause_true_text_passes(draft):
     out = verify("class reteach", draft)
     assert out["verify_reason"].startswith("passed"), out["verify_reason"]
+
+
+# Owner 2026-12-05 (A + B): in 5 of 10 class reteach drafts the model put [1] (the class) after A.REI.B.3 and then gave
+# "this standard" the next line's (S.ID.B.6 [2]) numbers. (A) the subject line says which standard sits on which line,
+# weakest first; (B) the prompt says [1] is the class or student and a standard is cited only with its own line.
+def test_class_reteach_subject_line_lists_the_standards_weakest_first():
+    rows = build("class reteach").rows
+    assert "standards to reteach, weakest first: S.ID.B.6 [2], A.REI.B.3 [4], A.REI.3 (earlier code) [8]" in rows[0].facts
+
+
+def test_student_reteach_subject_line_lists_the_standards_weakest_first():
+    rows = build("student reteach").rows
+    order = ", ".join(f"{r.title.split(' — ')[0]} [{r.ref}]" for r in rows if r.kind == "trend")
+    assert f"standards to reteach, lowest latest score first: {order}" in rows[0].facts
+
+
+@pytest.mark.parametrize("label", ["class summary", "student progress"])
+def test_other_questions_get_no_reteach_line(label):
+    assert not any("to reteach" in f for f in build(label).rows[0].facts)
+
+
+def test_prompt_says_line_1_is_the_class_or_student_and_standards_use_their_own_line():
+    assert "[1] is the class or the student, never a standard" in SYSTEM
+    assert "only with its own line" in SYSTEM
+    assert "If a 'standards to reteach' line is present" in SYSTEM     # rag review: not for the other question types
+
+
+def test_reteach_line_names_the_class_when_a_code_repeats():
+    from orchestrator.student.evidence import _reteach_order
+    rows = [StudentRow(ref=1, kind="subject", cite_id="s", title="Jane"),
+            StudentRow(ref=2, kind="trend", cite_id="a", title="F.IF.C.7.B — x", facts=["class Algebra 2 (2), teacher T"]),
+            StudentRow(ref=3, kind="trend", cite_id="b", title="F.IF.C.7.B — x", facts=["class Algebra 1 (3), teacher U"])]
+    assert _reteach_order(rows, "lowest latest score first") == (
+        "standards to reteach, lowest latest score first: F.IF.C.7.B in class Algebra 2 (2) [2], "
+        "F.IF.C.7.B in class Algebra 1 (3) [3]")
+
+
+def test_reteach_draft_that_follows_the_new_line_passes():
+    draft = ("For Algebra 1 (3) [1], start with S.ID.B.6, which has a class average score of 78.3% [2]. "
+             "Next is A.REI.B.3, with a class average score of 87.7% [4].")
+    out = verify("class reteach", draft)
+    assert out["verify_reason"].startswith("passed"), out["verify_reason"]
