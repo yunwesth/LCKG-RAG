@@ -74,7 +74,7 @@ _BAND_FIRST_COUNT = [re.compile(p, _I) for p in (
 _QUANTIFIER = re.compile(r"\b(most(?:\s+of\s+the)?|the\s+majority\s+of(?:\s+the)?|a\s+majority\s+of(?:\s+the)?|"
                          r"(?:nearly|almost|virtually)\s+all(?:\s+the)?|(?:only\s+)?a\s+few|few|very\s+few|"
                          r"a\s+minority\s+of(?:\s+the)?|hardly\s+any)\s+(?:\d+\s+)?students\b([^.;,]{0,40}?)"
-                         r"\b(not\s+yet|near|mastered|mastering|mastery)\b", _I)
+                         r"\b(not\s+yet|near|mastered|mastering|mastery|master)\b", _I)
 _COMPARATIVE = re.compile(r"\b(above|below|over|under|more than|less than|higher than|lower than|at least|at most|"
                           r"close to|about|nearly|almost|around|roughly|approximately)\s+" + _PCT, _I)
 # direction CLAIMS only: past or perfect verbs, "up/down N points", "a drop"; not advice ("needs to improve") or
@@ -187,7 +187,11 @@ def _band_count(sentence: str, rows: Sequence[StudentRow], all_rows: Sequence[St
 
 
 _RELATIVE = re.compile(r"\s*(?:who|that|which|whose)\b", _I)
-_Q_NEGATION = re.compile(r"\b(?:not(?!\s+yet)|\w+n't|lacks?|lacking|without|no\s+longer|never)\b", _I)
+_Q_NEGATION = re.compile(r"\b(?:not(?!\s+yet)|\w+n't|lacks?|lacking|without|no\s+longer|never|fail(?:s|ed|ing)?\s+to|"
+                         r"unable\s+to)\b", _I)
+# what may stand next to one negation for "did not reach mastery" to be read as near + not yet; any other word
+# ("did not struggle with ... mastery", "not only") leaves the sentence unread (python + rag review of decision 2)
+_NEG_MASTERY_WORDS = frozenset(["have", "has", "had", "did", "do", "does", "are", "were", "is", "was", "can", "could", "be", "been", "still", "yet", "fully", "reach", "reached", "achieve", "achieved", "attain", "attained", "meet", "met", "show", "shown", "demonstrate", "demonstrated", "at", "of", "on", "in", "for", "the", "any", "to"])
 _NEAR_MASTERY = re.compile(r"\b(?:close\s+to|approaching|working\s+towards?|almost\s+at|nearing)\s*$", _I)
 
 
@@ -200,21 +204,39 @@ def _quantifier(sentence: str, rows: Sequence[StudentRow], all_rows: Sequence[St
     counted = [c for c in map(_band_counts, _named_scope(sentence, rows, all_rows)) if c]
     if not counted:
         return None
-    for m in _QUANTIFIER.finditer(sentence):
-        word, between, band = m.group(1).lower(), m.group(2).lower(), m.group(3).lower()
-        # python review F4: "most students who ..." is a relative clause, not a share claim; "not near" / "lack
-        # mastery" negate the band, so the sentence is skipped rather than read the other way round
-        if _RELATIVE.match(between) or _Q_NEGATION.search(between):
+    # a code between quantifier and band ("most students on A.REI.B.3 have mastered it") must not end the gap at its
+    # dots (rag review of F4); the codes themselves are read by _named_scope from the original sentence
+    text = CODE.sub(lambda c: c.group(0).replace(".", "_"), sentence)
+    for m in _QUANTIFIER.finditer(text):
+        word, between = m.group(1).lower(), m.group(2).lower()
+        if _RELATIVE.match(between):             # "most students who ...": a relative clause, not a share claim
             continue
-        # only the matched band word decides the band (a band word inside a "who were near" clause does not);
-        # "close to / working toward mastery" is near
-        band = ("not yet" if band.startswith("not") else "near" if band == "near" or _NEAR_MASTERY.search(between)
-                else "mastered")
+        band = _band_of(m.group(3).lower(), between)
+        if band is None:
+            continue
         many = not any(w in word for w in ("few", "minority", "hardly"))
         # true for at least one standard in scope: several named standards must not turn a true claim into a fallback
-        if not any((c.get(band, 0) * 2 > sum(c.values())) == many for c in counted):
+        if not any((sum(c.get(b, 0) for b in band) * 2 > sum(c.values())) == many for c in counted):
             return f"quantifier does not fit the band counts: {m.group(0).strip()}"
     return None
+
+
+def _band_of(word: str, between: str) -> tuple[str, ...] | None:
+    """The bands a quantifier claim counts, or None when it is not read. Only the matched band word decides (a band
+    word inside a "who were near" clause does not); "close to / working toward mastery" is near. A negated mastery
+    word ("did not reach mastery", "have not mastered", "lack mastery") counts near + not yet (owner decision 2,
+    2026-12-05); a negated near or not yet ("not near mastery") stays unread."""
+    negations = _Q_NEGATION.findall(between)
+    negated = bool(negations)
+    if word.startswith("not"):
+        return None if negated else ("not yet",)
+    if word == "near" or _NEAR_MASTERY.search(between):
+        return None if negated else ("near",)
+    if not negated:
+        return ("mastered",)
+    rest = _Q_NEGATION.sub(" ", between).split()
+    plain = all(w in _NEG_MASTERY_WORDS or ("_" in w and any(c.isdigit() for c in w)) for w in rest)  # S_ID_B_6
+    return ("near", "not yet") if len(negations) == 1 and plain else None
 
 
 def _comparative(sentence: str, thresholds: set[str]) -> str | None:

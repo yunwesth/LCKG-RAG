@@ -676,3 +676,47 @@ def test_f4_most_or_few_students_that_does_not_fit_the_band_counts_falls_back(dr
 def test_f4_most_or_few_students_that_fits_or_has_no_band_word_passes(draft):
     out = verify("class summary", draft)
     assert out["status"] is Status.ANSWERED and out["verify_reason"].startswith("passed"), out["verify_reason"]
+
+
+# --- owner decision 2 (2026-12-05): "did not reach mastery" = near + not yet; a code between quantifier and band ---
+# class summary rows: S.ID.B.6 [2] 18 mastered / 0 near / 5 not yet; A.REI.B.3 [3] 18 / 5 / 1; A.REI.3 [4] 17 / 7 / 0
+F4B_BAD = [
+    "Most students did not reach mastery on S.ID.B.6 [2].",          # 5 of 23 not mastered
+    "Most students have not mastered A.REI.B.3 [3].",                # 6 of 24
+    "Most students haven't mastered A.REI.3 [4].",                   # 7 of 24
+    "The majority of students lack mastery of S.ID.B.6 [2].",
+    "Most students did not master A.REI.B.3 [3].",
+    "Most students on A.REI.B.3 are near mastery [3].",              # code between quantifier and band
+    "Most students on S.ID.B.6 are not yet there [2].",
+    "Only a few students on S.ID.B.6 have mastered it [2].",
+    "Most students failed to reach mastery on S.ID.B.6 [2].",        # rag review: "failed to" is a negation
+    "Most students were unable to master A.REI.B.3 [3].",
+]
+F4B_GOOD = [
+    "Few students did not reach mastery on S.ID.B.6 [2].",
+    "Only a few students have not mastered A.REI.B.3 [3].",
+    "Most students on S.ID.B.6 have mastered it [2].",
+    "Most students on A.REI.B.3 have mastered it [3].",
+    "Most students are not near mastery on A.REI.3 [4].",            # negated near: still skipped
+    "Most students who did not reach mastery on S.ID.B.6 [2] need practice.",   # relative clause
+    "Few students failed to reach mastery on S.ID.B.6 [2].",          # rag review: true, was a fallback
+    # python review: double negation and "not only" are not read; a negation of another verb is not about mastery
+    "Most students did not fail to master S.ID.B.6 [2].",
+    "Most students never failed to master S.ID.B.6 [2].",
+    "Most students have not only mastered S.ID.B.6 [2] but excelled.",
+    "Most students did not struggle with S.ID.B.6 mastery [2].",
+]
+
+
+@pytest.mark.parametrize("draft", F4B_BAD)
+def test_f4b_negated_mastery_or_code_between_that_does_not_fit_falls_back(draft):
+    out = verify("class summary", draft)
+    assert out["verify_reason"].startswith("fallback: claim check failed"), out["verify_reason"]
+    assert "quantifier" in out["verify_reason"]
+
+
+@pytest.mark.parametrize("draft", F4B_GOOD)
+def test_f4b_negated_mastery_or_code_between_that_fits_passes(draft):
+    out = verify("class summary", draft)
+    assert out["status"] is Status.ANSWERED and out["verify_reason"].startswith("passed"), out["verify_reason"]
+
