@@ -57,6 +57,18 @@ _BAND_PUTS = re.compile(_PCT + r"\s+(?:puts|places)\s+(?:it|her|him|them|the\s+c
                         + _BAND, _I)
 _BAND_COUNT = re.compile(r"(?<![\d.%])(?<!of\s)\b(\d+)\s+(?:students?\s+)?(?:are\s+|were\s+|is\s+|have\s+|has\s+)?"
                          r"(?:still\s+)?(?:in\s+the\s+)?(mastered|near|not yet)(?![\w-])", _I)
+# falsification F3: a quoted band word ('5 students in the "mastered" band') is read as the bare word (check copy only)
+_QUOTED_BAND = re.compile(r"[\"'\u2018\u2019\u201c\u201d]\s*(mastered|near|not\s+yet)\s*[\"'\u2018\u2019\u201c\u201d]", _I)
+# ... and the band word before its count, fixed forms only, with nothing but an optional "on <code>" between them
+# (python review F3: free text there tied a later count of another band or the class size to the band):
+# "in the near band on X there are 7 students", "the mastered band on X has 18 students", "near band on X: 5 students"
+# groups: band, code (optional), count
+_GROUP = r"\s+(?:band|range|group|zone|level|category)\b(?:\s+(?:on|for|of)\s+(" + CODE.pattern + r"))?"
+_BAND_FIRST_COUNT = [re.compile(p, _I) for p in (
+    r"\b(mastered|near|not\s+yet)" + _GROUP + r"\s*,?\s+(?:now\s+|still\s+|currently\s+)?(?:there\s+(?:are|is|were|was)|"
+    r"are|is|were|was|has|had|holds|contains|includes|shows|counts)\s+(\d+)\s+students?\b",
+    r"\b(mastered|near|not\s+yet)" + _GROUP + r"\s*:\s*(\d+)\s+students?\b",
+)]
 _COMPARATIVE = re.compile(r"\b(above|below|over|under|more than|less than|higher than|lower than|at least|at most|"
                           r"close to|about|nearly|almost|around|roughly|approximately)\s+" + _PCT, _I)
 # direction CLAIMS only: past or perfect verbs, "up/down N points", "a drop"; not advice ("needs to improve") or
@@ -154,9 +166,17 @@ def _band_count(sentence: str, rows: Sequence[StudentRow], all_rows: Sequence[St
     counted = [r for r in scope if any(role.startswith("band_count:") for roles in r.roles.values() for role in roles)]
     if not counted:
         return None
-    for m in _BAND_COUNT.finditer(sentence):
-        if f"band_count:{m.group(2).lower()}" not in _roles(counted, m.group(1)):
-            return f"band count does not match: {m.group(1)} {m.group(2)}"
+    text = _QUOTED_BAND.sub(r"\1", sentence)
+    pairs = [(m.group(1), m.group(2), counted) for m in _BAND_COUNT.finditer(text)]
+    for pattern in _BAND_FIRST_COUNT:
+        for m in pattern.finditer(text):
+            # "the near band on A.REI.B.3 ...": the count must be that standard's, not any counted row's (review F3)
+            named = [r for r in all_rows if m.group(2) in _standard_of(r)] if m.group(2) else counted
+            pairs.append((m.group(3), m.group(1), named or counted))
+    for number, band, scope_rows in pairs:
+        band = " ".join(band.lower().split())
+        if f"band_count:{band}" not in _roles(scope_rows, number):
+            return f"band count does not match: {number} {band}"
     return None
 
 

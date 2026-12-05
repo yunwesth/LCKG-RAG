@@ -592,3 +592,47 @@ def test_round3_wrong_claims_never_keep_the_model_text(label, draft):
 def test_round3_true_sentences_keep_the_model_text(label, draft):
     out = verify(label, draft)
     assert out["verify_reason"].startswith("passed"), out["verify_reason"]
+
+
+# --- falsification F3 (R3, R4): band words in quotes, and a band word before the count -----------------------
+# class summary rows: S.ID.B.6 [2] 18 mastered / 0 near / 5 not yet; A.REI.B.3 [3] 18 / 5 / 1; A.REI.3 [4] 17 / 7 / 0
+F3_BAD = [
+    'A.REI.B.3 has 5 students in the "mastered" band [3].',
+    "A.REI.B.3 has 5 students in the ‘not yet’ band [3].",
+    "A.REI.B.3 has 5 students in the “not yet” band [3].",
+    "A.REI.B.3 has 5 students in the 'mastered' band [3].",
+    'A.REI.3 has six students in the "near" band [4].',
+    'A.REI.3 has eight students in the "near" band and 0 in the "not yet" band [4].',
+    "In the mastered band on S.ID.B.6 there are 0 students [2].",
+    "In the near band on A.REI.B.3 there are 18 students [3].",
+    "In the not yet band for A.REI.3, there are 7 students [4].",
+    "The mastered band on A.REI.3 has 7 students [4].",
+    "The near group for A.REI.B.3 has 1 student [3].",
+    "In the near band on A.REI.B.3 there are 7 students, as on A.REI.3 [3][4].",     # 7 is A.REI.3's (review F3)
+    "Near band on A.REI.B.3: 18 students [3].",
+    "The near band on A.REI.B.3 now shows 18 students [3].",
+]
+F3_GOOD = [
+    'A.REI.B.3 has 5 students in the "near" band and 1 student in the "not yet" band [3].',
+    "A.REI.B.3 has 18 students in the “mastered” band [3].",
+    'A.REI.3 has seven students in the "near" band [4].',
+    "In the near band on A.REI.3 there are 7 students [4].",
+    "In the not yet band for S.ID.B.6, there are 5 students [2].",
+    "The mastered band on S.ID.B.6 has 18 students [2].",
+    # review F3: a later count of another band or the class size is not tied to the band word
+    "A.REI.B.3 has 5 students in the near band, and the mastered band on A.REI.3 has 17 students [3][4].",
+    "The mastered band on S.ID.B.6 is large, while the class has 24 students [1][2].",
+]
+
+
+@pytest.mark.parametrize("draft", F3_BAD)
+def test_f3_quoted_or_leading_band_word_with_a_wrong_count_falls_back(draft):
+    out = verify("class summary", draft)
+    assert out["verify_reason"].startswith("fallback: claim check failed"), out["verify_reason"]
+    assert "band count" in out["verify_reason"]
+
+
+@pytest.mark.parametrize("draft", F3_GOOD)
+def test_f3_quoted_or_leading_band_word_with_the_true_count_passes(draft):
+    out = verify("class summary", draft)
+    assert out["status"] is Status.ANSWERED and out["verify_reason"].startswith("passed"), out["verify_reason"]
