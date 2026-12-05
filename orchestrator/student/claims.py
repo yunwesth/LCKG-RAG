@@ -69,6 +69,12 @@ _BAND_FIRST_COUNT = [re.compile(p, _I) for p in (
     r"are|is|were|was|has|had|holds|contains|includes|shows|counts)\s+(\d+)\s+students?\b",
     r"\b(mastered|near|not\s+yet)" + _GROUP + r"\s*:\s*(\d+)\s+students?\b",
 )]
+# falsification F4: "most / few students <band>" must fit the named standard's band counts; most = more than half,
+# few = less than half. Only with a band word: "most students struggle with X" stays unchecked (owner, F4-a)
+_QUANTIFIER = re.compile(r"\b(most(?:\s+of\s+the)?|the\s+majority\s+of(?:\s+the)?|a\s+majority\s+of(?:\s+the)?|"
+                         r"(?:nearly|almost|virtually)\s+all(?:\s+the)?|(?:only\s+)?a\s+few|few|very\s+few|"
+                         r"a\s+minority\s+of(?:\s+the)?|hardly\s+any)\s+(?:\d+\s+)?students\b([^.;,]{0,40}?)"
+                         r"\b(not\s+yet|near|mastered|mastering|mastery)\b", _I)
 _COMPARATIVE = re.compile(r"\b(above|below|over|under|more than|less than|higher than|lower than|at least|at most|"
                           r"close to|about|nearly|almost|around|roughly|approximately)\s+" + _PCT, _I)
 # direction CLAIMS only: past or perfect verbs, "up/down N points", "a drop"; not advice ("needs to improve") or
@@ -177,6 +183,37 @@ def _band_count(sentence: str, rows: Sequence[StudentRow], all_rows: Sequence[St
         band = " ".join(band.lower().split())
         if f"band_count:{band}" not in _roles(scope_rows, number):
             return f"band count does not match: {number} {band}"
+    return None
+
+
+_RELATIVE = re.compile(r"\s*(?:who|that|which|whose)\b", _I)
+_Q_NEGATION = re.compile(r"\b(?:not(?!\s+yet)|\w+n't|lacks?|lacking|without|no\s+longer|never)\b", _I)
+_NEAR_MASTERY = re.compile(r"\b(?:close\s+to|approaching|working\s+towards?|almost\s+at|nearing)\s*$", _I)
+
+
+def _band_counts(row: StudentRow) -> dict[str, int]:
+    return {role.split(":", 1)[1]: int(n) for n, roles in row.roles.items() for role in roles
+            if role.startswith("band_count:") and n.isdigit()}
+
+
+def _quantifier(sentence: str, rows: Sequence[StudentRow], all_rows: Sequence[StudentRow]) -> str | None:
+    counted = [c for c in map(_band_counts, _named_scope(sentence, rows, all_rows)) if c]
+    if not counted:
+        return None
+    for m in _QUANTIFIER.finditer(sentence):
+        word, between, band = m.group(1).lower(), m.group(2).lower(), m.group(3).lower()
+        # python review F4: "most students who ..." is a relative clause, not a share claim; "not near" / "lack
+        # mastery" negate the band, so the sentence is skipped rather than read the other way round
+        if _RELATIVE.match(between) or _Q_NEGATION.search(between):
+            continue
+        # only the matched band word decides the band (a band word inside a "who were near" clause does not);
+        # "close to / working toward mastery" is near
+        band = ("not yet" if band.startswith("not") else "near" if band == "near" or _NEAR_MASTERY.search(between)
+                else "mastered")
+        many = not any(w in word for w in ("few", "minority", "hardly"))
+        # true for at least one standard in scope: several named standards must not turn a true claim into a fallback
+        if not any((c.get(band, 0) * 2 > sum(c.values())) == many for c in counted):
+            return f"quantifier does not fit the band counts: {m.group(0).strip()}"
     return None
 
 
@@ -418,7 +455,8 @@ def check(all_rows: Sequence[StudentRow], sentences: Sequence[tuple[str, Sequenc
     anchors = _anchor_patterns(all_rows)
     for sentence, rows in sentences:
         problem = (_attribution(sentence, all_rows, thresholds, removed) or _share(sentence, rows, all_rows, thresholds) or _band_word(sentence, all_rows)
-                   or _band_count(sentence, rows, all_rows) or _comparative(sentence, thresholds)
+                   or _band_count(sentence, rows, all_rows) or _quantifier(sentence, rows, all_rows)
+                   or _comparative(sentence, thresholds)
                    or _direction(sentence, trends, removed, anchors))
         if problem:
             return problem

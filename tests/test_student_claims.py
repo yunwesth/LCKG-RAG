@@ -636,3 +636,43 @@ def test_f3_quoted_or_leading_band_word_with_a_wrong_count_falls_back(draft):
 def test_f3_quoted_or_leading_band_word_with_the_true_count_passes(draft):
     out = verify("class summary", draft)
     assert out["status"] is Status.ANSWERED and out["verify_reason"].startswith("passed"), out["verify_reason"]
+
+
+# --- falsification F4 (R5): "most / few students <band>" must fit the named standard's band counts -------------
+# class summary rows: S.ID.B.6 [2] 18 mastered / 0 near / 5 not yet; A.REI.B.3 [3] 18 / 5 / 1; A.REI.3 [4] 17 / 7 / 0
+F4_BAD = [
+    "Most students are near mastery on A.REI.B.3 [3].",
+    "Most students are not yet at S.ID.B.6 [2].",
+    "The majority of students are near mastery on A.REI.3 [4].",
+    "Almost all students are not yet at A.REI.B.3 [3].",
+    "Only a few students have mastered A.REI.B.3 [3].",
+    "A minority of students mastered S.ID.B.6 [2].",
+    "Most students are close to mastery on A.REI.3 [4].",          # 7 of 24 near (python review F4)
+    "Most students are working toward mastery on A.REI.3 [4].",
+]
+F4_GOOD = [
+    "Most students have mastered S.ID.B.6 [2].",
+    "The majority of students have mastered A.REI.B.3 [3].",
+    "Only a few students are not yet at A.REI.B.3 [3].",
+    "Few students are near mastery on S.ID.B.6 [2].",
+    "Most students struggle with S.ID.B.6 [2].",              # F4-a (owner): no band word, left unchecked
+    "Most standards are mastered by the class [1].",           # standards, not students
+    # python review F4: negation, a band word in a relative clause, a relative clause itself
+    "Most students are not near mastery on A.REI.3 [4].",
+    "Few students lack mastery on A.REI.3 [4].",
+    "Most students who were near last time have mastered A.REI.3 [4].",
+    "Most students who have not yet mastered S.ID.B.6 [2] need practice.",
+]
+
+
+@pytest.mark.parametrize("draft", F4_BAD)
+def test_f4_most_or_few_students_that_does_not_fit_the_band_counts_falls_back(draft):
+    out = verify("class summary", draft)
+    assert out["verify_reason"].startswith("fallback: claim check failed"), out["verify_reason"]
+    assert "quantifier" in out["verify_reason"]
+
+
+@pytest.mark.parametrize("draft", F4_GOOD)
+def test_f4_most_or_few_students_that_fits_or_has_no_band_word_passes(draft):
+    out = verify("class summary", draft)
+    assert out["status"] is Status.ANSWERED and out["verify_reason"].startswith("passed"), out["verify_reason"]
