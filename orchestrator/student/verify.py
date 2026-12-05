@@ -28,8 +28,9 @@ _NUMBER = re.compile(r"(?<![\w.])\d+(?:[.,/:\-]\d+)*%?")    # 78.3%, 24, 2027-01
 _WORD_NUMBER = re.compile(r"\b(?:eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|"
                           r"twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|percent)\b",
                           re.IGNORECASE)
-# links and markup: the draft is plain prose, so any of these is refused (security review M3)
-_MARKUP = re.compile(r"\]\(|!\[|<|>|//|\bdata:|\bjavascript:|\b[\w-]+\.(?:com|net|org|io|edu|gov|ly|co|me|app|dev)\b",
+# links and markup: the draft is plain prose, so any of these is refused (security review M3); a token that goes
+# on ".B.6" is a standard code such as G.CO.B.6, not a domain (falsification S1)
+_MARKUP = re.compile(r"\]\(|!\[|<|>|//|\bdata:|\bjavascript:|\b[\w-]+\.(?:com|net|org|io|edu|gov|ly|co|me|app|dev)\b(?!\.[\w.]*\d)",
                      re.IGNORECASE)
 _ARROW = re.compile(r"\s->\s")                                # copied from a trend line: allowed
 _PER_PERIOD = re.compile(r"\bthis (?:marking period|period|quarter|semester|term)\b", re.IGNORECASE)

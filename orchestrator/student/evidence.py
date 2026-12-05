@@ -35,7 +35,8 @@ NAME_CHARS = 80      # class, teacher and assessment names
 ANSWER_CHARS = 20    # a stored wrong answer (free text in real data)
 # database text is typed by people (teachers, the SIS, vendors, students): it reaches the screen after Verify, so links,
 # images and markdown/HTML control characters are removed (security review H1)
-_URLISH = re.compile(r"\S*(?:://|www\.|//)\S*|\b(?:data|javascript):\S*|\b[\w-]+\.(?:com|net|org|io|edu|gov|ly|co|me|app|dev)\b\S*",
+# the bare-domain branch skips a token that goes on ".B.6": that is a standard code such as G.CO.B.6, not a link
+_URLISH = re.compile(r"\S*(?:://|www\.|//)\S*|\b(?:data|javascript):\S*|\b[\w-]+\.(?:com|net|org|io|edu|gov|ly|co|me|app|dev)\b(?!\.[\w.]*\d)\S*",
                      re.IGNORECASE)
 _MARKUP = re.compile(r"[\[\]!*_`<>|#\\~{}]")
 

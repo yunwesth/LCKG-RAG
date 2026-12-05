@@ -419,3 +419,16 @@ def test_a_web_address_as_a_name_is_never_echoed(name):
     from orchestrator.student.messages import safe
     assert safe(name, "that class") == "that class"
     assert safe("Algebra 1 (3)", "that class") == "Algebra 1 (3)" and safe("Jane0003 Doe0003", "x") == "Jane0003 Doe0003"
+
+
+# falsification R1: a draft that names a G.CO / G.IO code was refused as "link or markup"
+@pytest.mark.parametrize("text", ["weak on G.CO.B.6 [2]", "G.IO.A.1 and HSG.CO.D.12 [3]", "A.B.IO.2 at 50.0% [2]"])
+def test_draft_markup_check_does_not_flag_standard_codes(text):
+    from orchestrator.student import verify
+    assert not verify._MARKUP.search(text)
+
+
+@pytest.mark.parametrize("text", ["see evil.co today", "evil.com/path", "evil.co.uk"])
+def test_draft_markup_check_still_flags_bare_domains(text):
+    from orchestrator.student import verify
+    assert verify._MARKUP.search(text)
