@@ -49,10 +49,10 @@ Phase 0 done. Phase 1 (foundation) is complete except Ollama. Neo4j (`lcrag-neo4
 - Owner then asked for the wrong-standard check (`_attribution`: a number or cited question must belong to a standard the clause names) and a third review round; round-3 python regressions fixed with tests. Three review rounds (`ecc:python-reviewer`, `ecc:rag-pipeline-reviewer`); 678 tests pass, ruff clean on code dirs. C3 run 9 35/1/4 FAIL (citation slips in reteach), run 10 36/2/2 PASS. Known limits listed in the plan doc ("shows declines" style wording is the main one).
 
 ### 2026-12-04: Plan for three gaps in the student claim check (docs only)
-- New `docs/studentAnalytics/claim-check-gaps-plan.md` (EN + KO): negation and base verbs ("did not drop" passes today), per-step trend changes with "since/at/between MPx" anchors, band word before a number, spelled-out 0-10 before count nouns (`number_words.py`). Tests first; all 40 C3 drafts must keep their result; rerun C3. Owner decides whether the step-change part goes before the demo.
+- New `studentAnalytics/claim-check-gaps-plan.md` (EN + KO): negation and base verbs ("did not drop" passes today), per-step trend changes with "since/at/between MPx" anchors, band word before a number, spelled-out 0-10 before count nouns (`number_words.py`). Tests first; all 40 C3 drafts must keep their result; rerun C3. Owner decides whether the step-change part goes before the demo.
 
 ### 2026-12-04: Plan for "right number, wrong meaning" in student answers (docs only)
-- C3 run 3 wrote "only 78.3% of students mastered it"; 78.3% is the class average, and the number check passes it. New `docs/studentAnalytics/claim-wording-plan.md` (EN + KO): clearer fact labels + prompt rule, a code-only claim check (`orchestrator/student/claims.py`, number roles per row, 5 checks), C3 rerun. Awaiting owner decisions (build now; refuse / retry / code-written fallback; slot filling after the demo).
+- C3 run 3 wrote "only 78.3% of students mastered it"; 78.3% is the class average, and the number check passes it. New `studentAnalytics/claim-wording-plan.md` (EN + KO): clearer fact labels + prompt rule, a code-only claim check (`orchestrator/student/claims.py`, number roles per row, 5 checks), C3 rerun. Awaiting owner decisions (build now; refuse / retry / code-written fallback; slot filling after the demo).
 
 ### 2026-12-02: Archify trial diagrams
 Four Korean diagrams (architecture, workflow, sequence, dataflow) generated with archify into `docs/archify-diagrams/`; all archify gates pass. Owner decides whether to adopt it. Uncommitted.
@@ -252,7 +252,7 @@ Four Korean diagrams (architecture, workflow, sequence, dataflow) generated with
 - Owner wants a second agent tool that reads student data (synthetic nv-live Postgres) and gives teachers analytics. Decisions: user = teacher; answers about one named student allowed; Langfuse content capture off; no access control for the POC (keep student access behind one Protocol).
 - Read-only measurement: 121 distinct standard codes in `mastery.standards`; 63 match KG New Jersey `statementCode` (after stripping a `9-12.` style prefix); 0 have their own `buildsTowards`; 20 (all HS math) get prerequisites via `hasStandardAlignment` to a Multi-State standard; 58 not in the KG.
 - Design gap found: `orchestrator/retrieve.py` and the graph wiring (`graph.py`, understand -> resolve -> retrieve) assume a KG target, so student questions need a new branch; must be designed without editing Retrieve (owner approval, POC C2).
-- Wrote `docs/studentAnalytics/student-analytics-poc.md` (English + Korean): POCs A1-A6 (data), B1-B2 (KG link), C1-C4 (agent), D1-D2 (demo), order and status. No code changed.
+- Wrote `studentAnalytics/student-analytics-poc.md` (English + Korean): POCs A1-A6 (data), B1-B2 (KG link), C1-C4 (agent), D1-D2 (demo), order and status. No code changed.
 - Archify diagrams (same day): `docs/archify-diagrams/student-analytics.html` (2 tabs: full structure with the planned student branch; student tool workflow), candidates `student-analytics-overview.candidate.json` and `student-analytics-flow.candidate.json`. All Archify gates pass; overview has one remaining crossing (dashed "weak codes" over "draft"). Checked by screenshot in headless Chrome. Logged in `docs/MultiReps.md`.
 - Tracking sync (same day): `docs/tracker.html` updated (turn memory marked done and committed, Resolve ask/suggestions/index row added, student analytics row "설계 중", summary line dated 2026-12-04); `CLAUDE.md` Current state now leads with the student analytics track; `AGENTS.md` re-synced from `CLAUDE.md`. `docs/progress.ko.md` left as is (translation, regenerated only on request); `docs/masterplan.md` not changed (adding the new track to the plan needs owner OK).
 
@@ -261,58 +261,58 @@ Four Korean diagrams (architecture, workflow, sequence, dataflow) generated with
 - Added `docs/archify-diagrams/student-understand-step.html` (+ candidate): the PROPOSED Understand for the student analytics tool (not approved, not built). It extends today's step with 3 intents and section/student name fields and routes student intents to a planned 'Resolve who' step. Open decisions: names (C1), extend vs separate classifier, C2 path.
 
 #### 2026-12-04 (evening 2) — Student analytics POC plan: A -> C -> D, B deferred
-- Owner decision: demo version skips B (KG link) until after the demo. `docs/studentAnalytics/student-analytics-poc.md` updated in both languages with an 'Order and groups' table showing which POCs run together. In the demo, the reteach question uses the weakest standards and most-missed questions (A6) only.
+- Owner decision: demo version skips B (KG link) until after the demo. `studentAnalytics/student-analytics-poc.md` updated in both languages with an 'Order and groups' table showing which POCs run together. In the demo, the reteach question uses the weakest standards and most-missed questions (A6) only.
 
 #### 2026-12-04 (night) — POC A1 passed: read-only access as `app_reader`
 - The `app_reader` role did not exist yet (only schema + data had been loaded). Created it with the repo's own `demo-synthetic-database/stack/roles.sql` (password = `run.sh` default for `SYN_APP_READER_PASSWORD`; grants USAGE + SELECT on `canvas_sync`, `mastery`). Undo: `DROP OWNED BY app_reader; DROP ROLE app_reader;` as admin.
-- Scratch script (not repo code) `poc_a1.py` in the session scratchpad, run in a scratch venv with `psycopg` 3.3.9 (not added to the project venv or `pyproject.toml`). As `app_reader`: role is not superuser/createdb/createrole; SELECT counts work (960 students, 94 staff, 248 sections, 1,840 assessments, 89,822 `standard_mastery` rows); INSERT, UPDATE, DELETE, TRUNCATE, CREATE TABLE in `mastery` and `public`, CREATE SCHEMA all refused with 42501; every probe rolled back, no objects left. Result: A1 PASS (`docs/studentAnalytics/student-analytics-poc.md` status updated, EN + KO).
+- Scratch script (not repo code) `poc_a1.py` in the session scratchpad, run in a scratch venv with `psycopg` 3.3.9 (not added to the project venv or `pyproject.toml`). As `app_reader`: role is not superuser/createdb/createrole; SELECT counts work (960 students, 94 staff, 248 sections, 1,840 assessments, 89,822 `standard_mastery` rows); INSERT, UPDATE, DELETE, TRUNCATE, CREATE TABLE in `mastery` and `public`, CREATE SCHEMA all refused with 42501; every probe rolled back, no objects left. Result: A1 PASS (`studentAnalytics/student-analytics-poc.md` status updated, EN + KO).
 - Next: A2 (a teacher's sections via `sections.teacher_id`, co-taught sections). When the real tool is built, the project needs a Postgres driver dependency (owner decides; psycopg 3 is the candidate).
-- Same night: moved the checklist to `docs/studentAnalytics/student-analytics-poc.md` (`git mv`; references in CLAUDE.md, AGENTS.md, progress.md, tracker.html updated; the archify candidate JSON keeps the old path in a legend note). New `docs/studentAnalytics/POC1-result.md` (EN + KO): A1 setup, results, meaning, open points, and the script (password from `PGPASSWORD`, not in the file; rerun passes).
+- Same night: moved the checklist to `studentAnalytics/student-analytics-poc.md` (`git mv`; references in CLAUDE.md, AGENTS.md, progress.md, tracker.html updated; the archify candidate JSON keeps the old path in a legend note). New `studentAnalytics/POC1-result.md` (EN + KO): A1 setup, results, meaning, open points, and the script (password from `PGPASSWORD`, not in the file; rerun passes).
 
 #### 2026-12-04 (night 2) — POC plan review and revision
-- Checked the plan against the synthetic data: repeated section names, co-taught mastery stored under one teacher row, cumulative snapshots, no duplicate student names. Revised A2-A6, C1, C3, steps 4-5 and added 'Data facts' and 'Open decisions' (who is "my", Langfuse switch, Postgres driver) in `docs/studentAnalytics/student-analytics-poc.md` (EN + KO).
+- Checked the plan against the synthetic data: repeated section names, co-taught mastery stored under one teacher row, cumulative snapshots, no duplicate student names. Revised A2-A6, C1, C3, steps 4-5 and added 'Data facts' and 'Open decisions' (who is "my", Langfuse switch, Postgres driver) in `studentAnalytics/student-analytics-poc.md` (EN + KO).
 
 #### 2026-12-04 (night 2) — POC 2 (A2 + A3) passed
-- Script `docs/studentAnalytics/scripts/poc_a2_a3.py` (read-only, `app_reader`, password from `PGPASSWORD`); A1 script also saved as `scripts/poc_a1.py`. Write-up `docs/studentAnalytics/POC2-result.md` (EN + KO).
+- Script `studentAnalytics/scripts/poc_a2_a3.py` (read-only, `app_reader`, password from `PGPASSWORD`); A1 script also saved as `scripts/poc_a1.py`. Write-up `studentAnalytics/POC2-result.md` (EN + KO).
 - A2: teacher 10 has Algebra 1 (1)/(3)/(5); (1) is co-taught with teacher 1. Co-taught = one `sections` row per teacher sharing `source_id` up to `:T<teacher>`; in all 4 pairs only one row holds assessments/mastery, so the query maps each section to its data row (teacher 1's sections 23 -> 22, 2 -> 1). 18 of 248 sections have no mastery (4 are such co-teacher rows).
 - A3: section 25 Algebra 1 (3), `Current`: 7 standards, weakest S.ID.B.6 avg 0.7826. Independent check: all 167 stored `standard_mastery` values recomputed from `student_results.responses` + `assessment_questions` (letter = 1 point if equal to key; the one 'Full credit' question = score minus letter points): 0 differ (tol 0.00001).
 - Findings for the tool: section names repeat across schools (resolve within the asking teacher's sections); `A.REI.3` and `A.REI.B.3` appear as two standards (B1, deferred); the 0.8 'below' cut-off is a POC assumption, the threshold needs an owner decision.
 - Next: POC 3 (A4 + A5).
 
 #### 2026-12-04 (night 3) — Owner decisions: demo teacher in .env, Langfuse content off for the demo, psycopg 3 with fixed read-only SQL
-- Recorded in `docs/studentAnalytics/student-analytics-poc.md` (EN + KO). Still open: whether the demo teacher may ask about other teachers' classes and students (recommended: no).
+- Recorded in `studentAnalytics/student-analytics-poc.md` (EN + KO). Still open: whether the demo teacher may ask about other teachers' classes and students (recommended: no).
 
 #### 2026-12-04 (night 4) — Demo format decided: super account, recorded video with voice-over
-- `docs/studentAnalytics/student-analytics-poc.md` (EN + KO): super account replaces the demo-teacher choice; C4 is no longer a blocker; D1/D2 revised; new D3 (storyboard, recording, voice-over) as step 6.
+- `studentAnalytics/student-analytics-poc.md` (EN + KO): super account replaces the demo-teacher choice; C4 is no longer a blocker; D1/D2 revised; new D3 (storyboard, recording, voice-over) as step 6.
 
 #### 2026-12-04 (night 5) — Plan corrections
 - D2: temperature need not be 0. D3 and step 6 removed. Decision 2 clarifies Langfuse content capture and the audit log are separate settings.
 
 #### 2026-12-04 (night 3) — POC 1 and 2 rechecked against the updated plan
-- Owner updated `docs/studentAnalytics/student-analytics-poc.md` (super account, recorded video, psycopg 3, new A2/A3 criteria). A1: criteria unchanged, rerun PASS; `POC1-result.md` notes the super account does not change the DB role.
+- Owner updated `studentAnalytics/student-analytics-poc.md` (super account, recorded video, psycopg 3, new A2/A3 criteria). A1: criteria unchanged, rerun PASS; `POC1-result.md` notes the super account does not change the DB role.
 - A2/A3: added to `scripts/poc_a2_a3.py` a section lookup by exact name (+ optional teacher, one row per class, co-taught pair = one class), a repeated-name count and a both-co-teachers summary check. All pass: `Algebra 1 (3)` -> which one (Smith0010/25, Smith0057/149); + Smith0010 -> 25; `Algebra 1 (1)` + Smith0001 -> data 22; partial `Algebra 1` -> not found; sections 22/23 and 1/2 give identical summaries. `POC2-result.md` rewritten (EN + KO).
 - Plan fact corrected in the result (plan text left as is): 122 is the number of distinct section names; all 248 rows share their name with another class.
 
 #### 2026-12-04 (night 4) — POC 3 (A4 + A5) passed
-- `docs/studentAnalytics/scripts/poc_a4_a5.py` (read-only; imports `recompute` from `poc_a2_a3.py`), write-up `docs/studentAnalytics/POC3-result.md` (EN + KO).
+- `studentAnalytics/scripts/poc_a4_a5.py` (read-only; imports `recompute` from `poc_a2_a3.py`), write-up `studentAnalytics/POC3-result.md` (EN + KO).
 - A4 lookup order: number = database id or SIS id (`source_id gen:<id>`); exact full name (any case, spaces collapsed); else each typed word must start the first or last name, capped at 5 with the total. No correction or completion; LIKE wildcards escaped. 10 cases pass (one / which one / not found as expected).
 - A5: student 3 A.CED.A.1 0.857 -> 0.917 -> 0.917; student 241 HS-ETS1-2 in two classes (Engineering Design (4) 0.600 -> 0.846, Physics (5) 0.857 -> 0.667), shown per class. Section 25 recomputed from raw answers for all 3 snapshots: 142/167/167 rows, 0 differ.
 - Open (not owner decisions yet): ask for a fuller name above 5 partial matches; "did you mean" for misspellings. Answer wording must say cumulative (scores can drop; Current often equals MP2). Next: POC 4 (A6).
 
 #### 2026-12-04 (night 5) — POC 4 (A6) passed; all A POCs done
-- `docs/studentAnalytics/scripts/poc_a6.py`, write-up `docs/studentAnalytics/POC4-result.md` (EN + KO).
+- `studentAnalytics/scripts/poc_a6.py`, write-up `studentAnalytics/POC4-result.md` (EN + KO).
 - Answer kinds: full (key or 'Full credit'), partial ('... (partial credit)'), no credit ('... (no credit)', absent in this data), no response, wrong. All 42,481 Current results: score = letter points + the point-scored question's share, consistent with the kind in every case (0 exceptions).
 - Algebra 1 Quiz 2 (assessment 178) per-question SQL table equals a Python tally from raw JSON. Most-missed for section 25: S.ID.B.6 has a single question (78.3%); A.REI.B.3 has 11, lowest Quiz 2 Q13 (66.7%, point-scored, 8 partial).
 - Demo gap: all 20,254 `question_text` are placeholders and `answer_*_text` are NULL, so reteach answers can cite question numbers and wrong-answer letters but not content. Next: C2 design draft (owner approval), then C1 + C3.
 
 #### 2026-12-04 (night 6) — POC A concerns collected, fix plan proposed
-- `docs/studentAnalytics/POC-A-concerns-plan.md` (EN + KO): concerns from POC 1-4 grouped into plan error, answer notes, lookup rules, settings, untestable paths; owner decisions D1-D4. Waiting for owner review; nothing applied.
+- `studentAnalytics/POC-A-concerns-plan.md` (EN + KO): concerns from POC 1-4 grouped into plan error, answer notes, lookup rules, settings, untestable paths; owner decisions D1-D4. Waiting for owner review; nothing applied.
 
 #### 2026-12-04 (night 7) — D1-D4 decided, checklist updated
 - Mastery bands, broad-name cut-off (>5), two-code note, little-evidence (<3 questions) recorded in the checklist (EN + KO); data-fact row corrected; C3 also checks that code-written notes survive. Next: C2 design draft.
 
 #### 2026-12-04 (night 8) — C2 design draft
-- `docs/studentAnalytics/C2-design.md` written with `ecc:planner` (claims about the code rechecked by hand). Waiting for owner approval and answers to open questions 1-5.
+- `studentAnalytics/C2-design.md` written with `ecc:planner` (claims about the code rechecked by hand). Waiting for owner approval and answers to open questions 1-5.
 
 #### 2026-12-04 (night 9) — C2 design approved
 - Owner approved the C2 design; open questions 1-5 decided as recommended. `C2-design.md` and the checklist updated (EN + KO). Next: build step 1 (live checks), then the build with tests first.
@@ -327,7 +327,7 @@ Four Korean diagrams (architecture, workflow, sequence, dataflow) generated with
 - New `docs/archify-diagrams/c3-number-check.html`, `eval-gate-51.html` (+ candidates) and the tab page `c3-and-gate.html`, drawn from `POC5-result.md`, `poc_c3.py`, `evals/` and `scripts/run_evals.py`. Archify gates pass; checked in headless Chrome. Published privately: https://claude.ai/artifact/DBBiQvUbHpMR4ifDyaThrM; listed in `docs/MultiReps.md`. Note: `student-analytics-pocs.html` still shows C1/C3 as not started (stale).
 
 #### 2026-12-04 (night 13) — Student path finished, reviewed and committed
-- Claim check (`orchestrator/student/claims.py`) built and reviewed; the code now computes "X% of students mastered (m of n)" per standard (root cause of the C3 run 6 fallbacks, found by the owner). C3 runs 5-8; run 7 and 8 PASS. Result doc `docs/studentAnalytics/POC5-result.md` (C1 + C3).
+- Claim check (`orchestrator/student/claims.py`) built and reviewed; the code now computes "X% of students mastered (m of n)" per standard (root cause of the C3 run 6 fallbacks, found by the owner). C3 runs 5-8; run 7 and 8 PASS. Result doc `studentAnalytics/POC5-result.md` (C1 + C3).
 - 51-case gate: run 1 50/51 (`lesson-03`: the new Understand prompt shortened a lesson title), fixed with one `concept` line, run 2 all 1.0.
 - Owner demo decisions built: classes, standards and questions with fewer than `STUDENT_MIN_CLASS_SIZE` (5) students hidden with a note; no "lowest student score"; "nothing new assessed since" on class rows; demo `.env` (`ORCH_SHOW_AUDIT=false`, `ORCH_API_KEY`), Open WebUI key from `.env` and sign-up off in `docker-compose.yml`.
 - Reviews: `ecc:python-reviewer` (two rounds), `ecc:security-reviewer` (nothing blocks; web-address names fixed), `ecc:rag-pipeline-reviewer` (approve with conditions; open items in the checklist). 509 tests pass, ruff clean.
@@ -335,3 +335,30 @@ Four Korean diagrams (architecture, workflow, sequence, dataflow) generated with
 
 #### 2026-12-04 (night 13) — Archify diagram of the whole framework
 - New `docs/archify-diagrams/framework-overview.html` (+ candidate): architecture of the KG path and the built student path, drawn from `orchestrator/graph.py` and `orchestrator/student/path.py`. Archify gates pass; checked in headless Chrome. Published privately: https://claude.ai/artifact/A7uoykSdTe3DQmPKDL5361; listed in `docs/MultiReps.md`.
+
+#### 2026-12-05 — Branding plan (docs only)
+- New `branding/branding-plan.md` from owner Q&A: NVAI name only, colleague-teacher tone, navy + Vegas gold (NV Old Tappan colors; Demarest is royal blue + white), new 'NVAI' text logo instead of the school logo, Open WebUI changed by config only (env, admin settings, mounted logo/favicon/custom.css; " (Open WebUI)" tab suffix stays), 4 suggested-question buttons. Steps 0-5 (pin the Open WebUI image and back up its volume first). Model prompts are left alone; tone changes there go to the separate demo-prep plan with C3 + the 51-case gate.
+
+#### 2026-12-05 — Falsification experiment plan (docs only)
+- New `docs/experiments/falsification-plan.md`: owner asked for accuracy experiments using the disproving-hypothesis method (security out of scope). 12 experiments, each with a belief, a falsifier fixed in advance and a threshold: KG K1-K8 (independent gold, Verify mutation test, citation faithfulness, counterfactual evidence, empty evidence, Resolve wording, stability, follow-ups), student S1-S4 (raw recompute, claim-check mutation, routing at scale, interpretation). Recommended first: K2 + S2 + S1 (no model). Owner decisions: judge model, review time, before/after demo.
+- Owner: KG experiments not needed; plan cut to S1-S4 (student path), start with S2 + S1.
+
+#### 2026-12-05 — Branding steps 0, 2 (partial), 3 and 4 (table) (uncommitted)
+- Step 0: Open WebUI pinned to `v0.13.4@sha256:d6c0856…` in `docker-compose.yml`; volume backup `~/LearningCommonsRAG-backups/open-webui-volume-2026-12-05.tgz` (outside the repo).
+- Step 2: `WEBUI_NAME=NVAI`, `DEFAULT_MODELS=NVAI`, 4 `DEFAULT_PROMPT_SUGGESTIONS`, `branding/assets/custom.css` mounted read-only at `/app/build/static/custom.css` (Open WebUI wipes and recopies its served static folder from there at start). DB rows `ui.default_models`/`ui.prompt_suggestions` (both null) deleted with owner OK so env seeds them. License v0.13.4: rebranding allowed under 50 users per 30 days.
+- Step 3: guidance examples match the buttons (`Jane0241 Doe0241`, `8.EE.C.8 in Multi-State`, the prerequisites button changed with owner OK because without a state NVAI asks which one). 684 tests pass, ruff clean.
+- Step 4: `branding/fixed-texts-review.md` for owner review; found `unsupported()` still says "prerequisite questions only".
+- Waiting: owner logo (step 1), admin-screen items (avatar, description, hide `lcrag`), review table approval.
+
+#### 2026-12-05 — Branding step 1: owner logo turned into icons and mounted (uncommitted)
+- Folder moved to `branding/` (repo root) on owner request. `branding/assets/build.sh` builds all Open WebUI icon/logo files from `branding/assets/svg/` (variants of the owner's `source/NVAILogo.svg`); 10 files mounted at `/app/build/static/`, served bytes verified. Avatar `out/nvai-avatar.png` is for the admin screen.
+- Colors: CSS now uses the logo colors (navy #103579, gold #CDAA54, owner 2026-12-05); light-mode focus ring navy (gold 2.05:1 fails 3:1).
+
+#### 2026-12-05 — Branding step 4: fixed reply texts applied (uncommitted)
+- A1 + B1-B8 from `branding/fixed-texts-review.md` applied in `orchestrator/messages.py` and `orchestrator/student/messages.py`; 4 texts adjusted after `ecc:python-reviewer` (final texts in the review doc). New `tests/test_messages_wording.py`; 713 tests pass, ruff clean; checked live. Eval cases followup-01..05 still hold the old clarify text (owner decides).
+- Admin: owner set the NVAI description (plan section 4); avatar = favicon fallback, lcrag gone. Left: logged-in screenshots, step 5.
+- Owner screenshots (dark): branding OK; Open WebUI shows random 3 of 4 suggestions; one 429 'server is busy' on first try (demo-prep item).
+- Suggestions cut to 3 (reteach dropped, DB reseeded). Owner picked answer layout 'Summary + 1 fold'; ecc:planner drafting the plan.
+- Answer fold plan: branding/answer-fold-plan.md (awaiting owner approval).
+- Answer fold built and reviewed (python + rag), 746 tests pass; owner to decide cited-notes / truncation-note visibility and check in Open WebUI. Uncommitted.
+- 2026-12-05: visible cited-rows table for student answers (orchestrator/student/table.py), 755 tests pass; reviews pending; uncommitted.
