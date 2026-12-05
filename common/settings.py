@@ -74,6 +74,9 @@ class OrchestratorSettings(BaseSettings):
     # because it shows the system prompt and unverified model output to whoever is chatting.
     show_audit: bool = Field(False, validation_alias="ORCH_SHOW_AUDIT")
     show_progress: bool = Field(False, validation_alias="ORCH_SHOW_PROGRESS")  # streamed "Looking up ..." lines while waiting
+    # answer layout "summary + one fold" (branding/answer-fold-plan.md): notes, tables and sources go into one
+    # collapsed block; off = the reply is exactly as Verify wrote it
+    fold_details: bool = Field(False, validation_alias="ORCH_FOLD_DETAILS")
 
 
 class MemorySettings(BaseSettings):

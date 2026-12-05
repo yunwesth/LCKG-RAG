@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="421 113 560 560" role="img" aria-label="NVAI">
+<!-- generated from source/NVAILogo.svg by build.sh inputs: the mark only, on a white rounded tile (like the stock favicon) -->
+<rect x="421" y="113" width="560" height="560" rx="124" fill="#FFFFFF"/>
+<path fill="#103579" d="M520 449 C552 399 601 324 628 296 C646 277 662 269 678 270 C705 270 724 289 730 318 L744 402 C749 427 754 447 771 456 C787 465 811 456 825 442 C819 458 811 479 793 493 C766 517 733 510 713 487 C694 465 690 435 684 402 C680 378 676 358 665 360 C656 360 651 367 643 379 L582 477 C570 499 550 508 531 497 C513 488 507 468 520 449 Z"/>
+<path fill="#CDAA54" d="M748 417 C755 426 764 426 774 412 L828 323 C839 306 859 303 875 313 C892 323 897 343 886 361 L829 453 C818 470 797 475 780 466 C765 458 755 443 748 417 Z"/>
+</svg>

@@ -94,7 +94,7 @@ def test_a_concept_with_no_meaningful_word_is_unchanged():
 
 def test_without_a_stated_jurisdiction_the_old_question_is_asked():
     out = run(precalc_tools(LESSON), text="Pre Calc please", jurisdiction=None)
-    assert out["status"] is Status.CLARIFY and "which one" in out["reply"].lower()
+    assert out["status"] is Status.CLARIFY and "which set" in out["reply"].lower()
 
 
 def test_unsafe_concept_text_never_reaches_the_reply():

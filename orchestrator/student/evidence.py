@@ -409,7 +409,28 @@ def render_table(a: Analytics) -> str:
 
 def render_notes(a: Analytics) -> str | None:
     """The preamble: the global notes, verbatim, before the model's text."""
-    return "\n".join(f"Note: {n}" for n in a.notes) or None
+    return note_lines(a.notes)
+
+
+def note_lines(notes: list[str]) -> str | None:
+    """Global notes as shown: one "Note: ..." line each."""
+    return "\n".join(f"Note: {n}" for n in notes) or None
+
+
+# the notes that hide rows of small groups (owner decision 2026-12-04); they stay visible when an answer is folded
+_PRIVACY = re.compile(r"\bfewer than \d+ (?:scored )?students\b.* not shown\.$")
+
+
+def is_privacy_note(note: str) -> bool:
+    return bool(_PRIVACY.search(note))
+
+
+# notes that change how every number reads stay visible when the answer is folded (owner decision 2026-12-05)
+_VISIBLE_STARTS = ("Scores are cumulative since", "The data was cut at the row limit")
+
+
+def is_visible_note(note: str) -> bool:
+    return is_privacy_note(note) or note.startswith(_VISIBLE_STARTS)
 
 
 def evidence_text(a: Analytics) -> str:

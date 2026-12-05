@@ -7,7 +7,7 @@ from typing import Any
 
 from orchestrator import messages
 from orchestrator.display import node_title
-from orchestrator.state import State, Status
+from orchestrator.state import ReplyParts, State, Status
 
 MIN_PROSE = 20  # a reply that is only citation numbers says nothing
 _REF = re.compile(r"\[(\d+(?:\s*,\s*\d+)*)\]")  # [2], [2, 3]; "[2][3]" is two matches
@@ -65,9 +65,14 @@ def verify(state: State) -> dict[str, Any]:
     note = ""
     if state.truncated:
         note = "\n\n(Results were truncated; only the nearest are shown.)"
+    # the truncation note stays visible when folded: it says the list is incomplete (owner decision 2026-12-05)
+    parts = ReplyParts(lead=[x for x in (state.preamble, note.strip()) if x], summary=draft,
+                       details=[state.appendix] if state.appendix else [],
+                       sources=f"{header}:\n{sources}", n_sources=len(ordered))
     return {
         "status": Status.ANSWERED,
         "reply": f"{body}{note}\n\n{header}:\n{sources}",
+        "reply_parts": parts,
         "citations": [by_ref[n].node.id for n in ordered],
         "verify_reason": "passed: citations exist, no links, no unknown standard codes (claim wording is NOT checked)",
     }

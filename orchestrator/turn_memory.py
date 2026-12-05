@@ -14,7 +14,7 @@ import unicodedata
 
 from common.protocols import TurnMemory
 from common.settings import MemorySettings
-from orchestrator import synthesize
+from orchestrator import layout, synthesize
 from orchestrator.state import FollowupAction, FurtherItem, Recalled, State, Status, TurnIds
 
 logger = logging.getLogger("lcrag.memory")
@@ -25,8 +25,17 @@ def _norm(text: str) -> str:
     return unicodedata.normalize("NFC", text).replace("\r\n", "\n").replace("\r", "\n").strip()
 
 
+def _visible(reply: str) -> str:
+    """The reply up to the folded "Details and sources" block (orchestrator/layout.py): the key must not depend on how
+    the chat client stores or re-sends that block (rag review 2026-12-05: entities, re-serialised <details>)."""
+    cut = reply.find("<details><summary>" + layout.SUMMARY + " (")
+    folded = reply.find(layout.FOLD_OPEN)
+    ends = [i for i in (cut, folded) if i >= 0]
+    return reply[:min(ends)] if ends else reply
+
+
 def _key(user_turns: list[str], assistant: str) -> str:
-    payload = json.dumps([[_norm(u) for u in user_turns], _norm(assistant)], ensure_ascii=False)
+    payload = json.dumps([[_norm(u) for u in user_turns], _norm(_visible(assistant))], ensure_ascii=False)
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 

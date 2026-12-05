@@ -28,7 +28,9 @@ services:
 
   # Chat UI. Started with `docker compose --profile ui up -d`. Points at the orchestrator (Phase 4).
   open-webui:
-    image: ghcr.io/open-webui/open-webui:main
+    # pinned (branding plan step 0, 2026-12-05): logo paths and CSS selectors change between releases.
+    # The digest is the 0.13.4 image that was running when the branding was built.
+    image: ghcr.io/open-webui/open-webui:v0.13.4@sha256:d6c085678f7e3f474aa2a92ac9831cb68759dcfd951de250ebbb37dac5cd0255
     profiles: ["ui"]
     ports:
       - "127.0.0.1:3000:8080"
@@ -46,10 +48,34 @@ services:
       ENABLE_TAGS_GENERATION: "false"
       ENABLE_FOLLOW_UP_GENERATION: "false"
       ENABLE_AUTOCOMPLETE_GENERATION: "false"
+      # NVAI branding (branding/branding-plan.md, step 2). Name is env-only; the browser tab adds " (Open WebUI)"
+      # (accepted by the owner 2026-12-05). DEFAULT_MODELS and DEFAULT_PROMPT_SUGGESTIONS are saved in the Open WebUI
+      # database on first start and the saved value wins afterwards, so on an existing volume set them in Admin Settings too.
+      WEBUI_NAME: "NVAI"
+      DEFAULT_MODELS: "NVAI"
+      # 3 suggestions: Open WebUI shows a random 3 when there are more (owner 2026-12-05 dropped "What to reteach")
+      DEFAULT_PROMPT_SUGGESTIONS: >-
+        [{"title":["Class summary","How is a class doing?"],"content":"How is Algebra 1 (3) with Smith0010 doing?"},
+         {"title":["One student","How is a student doing?"],"content":"How is Jane0241 Doe0241 doing?"},
+         {"title":["Prerequisites","What comes before a standard"],"content":"What should students know before 8.EE.C.8 in Multi-State?"}]
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
       - open-webui:/app/backend/data
+      # NVAI colors. Mounted over the image's SOURCE static folder: at start Open WebUI deletes and recopies
+      # /app/backend/open_webui/static from /app/build/static, so a mount on the served folder would be overwritten.
+      - ./branding/assets/custom.css:/app/build/static/custom.css:ro
+      # NVAI logo and icons, made by branding/assets/build.sh from the owner's logo (branding plan step 1)
+      - ./branding/assets/out/favicon.png:/app/build/static/favicon.png:ro
+      - ./branding/assets/out/favicon-96x96.png:/app/build/static/favicon-96x96.png:ro
+      - ./branding/assets/out/favicon.ico:/app/build/static/favicon.ico:ro
+      - ./branding/assets/out/favicon.svg:/app/build/static/favicon.svg:ro
+      - ./branding/assets/out/apple-touch-icon.png:/app/build/static/apple-touch-icon.png:ro
+      - ./branding/assets/out/logo.png:/app/build/static/logo.png:ro
+      - ./branding/assets/out/splash.png:/app/build/static/splash.png:ro
+      - ./branding/assets/out/splash-dark.png:/app/build/static/splash-dark.png:ro
+      - ./branding/assets/out/web-app-manifest-192x192.png:/app/build/static/web-app-manifest-192x192.png:ro
+      - ./branding/assets/out/web-app-manifest-512x512.png:/app/build/static/web-app-manifest-512x512.png:ro
 
   # Langfuse (self-hosted tracing) is added in Phase 5 as its own compose file/profile.
 

@@ -103,6 +103,17 @@ class ResolveTrace(BaseModel):
     decision: str = ""                # one line, written by code
 
 
+class ReplyParts(BaseModel):
+    """The pieces of a verified reply, as Verify wrote them, so orchestrator/layout.py can fold the long ones
+    (branding/answer-fold-plan.md). Verify still writes the full reply; these are the same strings."""
+    lead: list[str] = Field(default_factory=list)     # code notes that change how the summary reads: stay visible
+    summary: str                                      # the verified model text, or the code-written fallback
+    details: list[str] = Field(default_factory=list)  # code text that can be folded (notes, table, further back)
+    sources: str                                      # "Sources:" block (and the student data line)
+    n_sources: int
+    table: str | None = None          # student answers: the cited rows as a table, shown under the summary
+
+
 class State(BaseModel):
     messages: list[dict[str, str]]
     resolve_trace: ResolveTrace | None = None  # audit only: how the target was picked
@@ -117,6 +128,7 @@ class State(BaseModel):
     draft: str | None = None          # the model's own text; Verify judges this alone
     preamble: str | None = None       # fixed text built by code, shown before the draft
     appendix: str | None = None       # fixed text built by code, shown after the draft
+    reply_parts: ReplyParts | None = None  # set by Verify on an answer; layout.py may fold the reply from it
     # audit trail
     prompt: list[dict[str, str]] = Field(default_factory=list)  # the augmented prompt sent to the model
     understand_prompt: list[dict[str, str]] = Field(default_factory=list)  # what Understand sent to the model

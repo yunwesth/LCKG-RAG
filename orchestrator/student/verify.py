@@ -14,10 +14,11 @@ import re
 import unicodedata
 from typing import Any
 
-from orchestrator.state import State, Status
+from orchestrator.state import ReplyParts, State, Status
 from orchestrator.student import claims, messages, number_words
 from orchestrator.student import evidence as ev
 from orchestrator.student.models import Analytics, StudentRow
+from orchestrator.student.table import cited_table
 from orchestrator.verify import _REF, _URL, MIN_PROSE, _cited
 
 # a code or code-like token: letters and digits joined by "." or "-", with at least one letter and one digit
@@ -133,14 +134,21 @@ def _check(a: Analytics, draft: str) -> str | None:
     return None
 
 
-def _reply(state: State, a: Analytics, text: str, ordered: list[int]) -> str:
+def _reply(state: State, a: Analytics, text: str, ordered: list[int]) -> tuple[str, ReplyParts]:
     """Preamble (global notes), the text, the cited rows' notes, the appendix (the table), Sources: all but `text`
-    written by code."""
+    written by code. Also the same strings as pieces, for orchestrator/layout.py (privacy notes stay visible)."""
     by_ref = {r.ref: r for r in a.rows}
-    body = "\n\n".join(x for x in (state.preamble, text, _cited_notes(a, ordered), state.appendix) if x)
+    cited = _cited_notes(a, ordered)
+    body = "\n\n".join(x for x in (state.preamble, text, cited, state.appendix) if x)
     sources = "\n".join(f"[{n}] {by_ref[n].title}" for n in ordered)
     data_line = f"Student data: synthetic nv-live, snapshot {ev.snap_label(a.snapshot)}" if a.snapshot else ""
-    return f"{body}\n\nSources:\n{sources}" + (f"\n{data_line}" if data_line else "")
+    sources_block = f"Sources:\n{sources}" + (f"\n{data_line}" if data_line else "")
+    lead = ev.note_lines([n for n in a.notes if ev.is_visible_note(n)])
+    rest = ev.note_lines([n for n in a.notes if not ev.is_visible_note(n)])
+    parts = ReplyParts(lead=[lead] if lead else [], summary=text, table=cited_table(a, ordered),
+                       details=[x for x in (rest, cited, state.appendix) if x], sources=sources_block,
+                       n_sources=len(ordered))
+    return f"{body}\n\n{sources_block}", parts
 
 
 def _fallback_rows(a: Analytics) -> list[StudentRow]:
@@ -177,14 +185,17 @@ def verify_student(state: State) -> dict[str, Any]:
         # dropped and one code-written sentence goes on top of the notes and the table; no refusal on screen
         rows = _fallback_rows(a)
         sentence = _fallback_text(rows)
-        return {"status": Status.ANSWERED, "reply": _reply(state, a, sentence, [r.ref for r in rows]),
+        reply, parts = _reply(state, a, sentence, [r.ref for r in rows])
+        return {"status": Status.ANSWERED, "reply": reply, "reply_parts": parts,
                 "citations": [r.cite_id for r in rows],
                 "verify_reason": f"fallback: claim check failed ({misread}); the model text was replaced by a "
                                  "code-written sentence"}
     ordered = sorted(set(_cited(draft)))
+    reply, parts = _reply(state, a, draft, ordered)
     return {
         "status": Status.ANSWERED,
-        "reply": _reply(state, a, draft, ordered),
+        "reply": reply,
+        "reply_parts": parts,
         "citations": [by_ref[n].cite_id for n in ordered],
         "verify_reason": ("passed: citations exist, no links or markup, every number is in a row cited or named in "
                           "its sentence, every code is in the evidence, numbers keep their meaning (share, band, "

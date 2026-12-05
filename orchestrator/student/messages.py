@@ -35,7 +35,7 @@ def not_connected() -> str:
 
 def which_subject() -> str:
     return ("Which class (with its teacher) or which student do you mean? For example: "
-            "how is Algebra 1 (3) with Smith0010 doing, or how is Jane0003 Doe0003 doing?")
+            "how is Algebra 1 (3) with Smith0010 doing, or how is Jane0241 Doe0241 doing?")
 
 
 def class_not_found(name: str | None) -> str:
@@ -80,4 +80,4 @@ def no_snapshot(name: str) -> str:
 
 
 def refused() -> str:
-    return "I could not write a summary that matches the student data exactly, so I will not answer. Please ask again."
+    return "I couldn't write a summary that matches the student data exactly, so I won't guess. Asking again usually works."

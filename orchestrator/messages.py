@@ -6,26 +6,31 @@ from collections.abc import Sequence
 
 
 def clarify_jurisdiction(options: list[str]) -> str:
-    shown = ", ".join(options[:12]) + (" ..." if len(options) > 12 else "")
-    return f"This standard exists in several jurisdictions. Which one do you mean? Options: {shown}"
+    # Multi-State first when it is a choice: it answers most Common Core codes in one step (branding review B3)
+    ordered = [o for o in options if o == "Multi-State"] + [o for o in options if o != "Multi-State"]
+    shown = ", ".join(ordered[:12]) + (" ..." if len(ordered) > 12 else "")
+    # also asked for a topic with no code (resolve.py), so the wording never says "code"
+    return f"This appears in several states' standards. Which set do you mean? Options: {shown}"
 
 
 def not_found() -> str:
-    return "I could not find that in the knowledge graph. Please give a standard code or a more specific topic."
+    # also used when a code is missing from the named state, so no example code here
+    return "I couldn't find that in the standards on record. Check the code and the state, or try a more specific topic."
 
 
 def unsupported() -> str:
-    return "I currently support prerequisite questions only (what must be learned first)."
+    return ("I can't help with that one. I answer questions about your classes and students (how a class or student "
+            "is doing, what to reteach) and about standards and what comes before them.")
 
 
 def guidance() -> str:
     """Fixed note after a small-talk reply: what the assistant can actually do (student data and standards)."""
     return ("I'm here to help teachers make sense of their student data and the standards behind it. You can ask me:\n"
             "- How a class is doing, standard by standard (for example: How is Algebra 1 (3) with Smith0010 doing?)\n"
-            "- How one student is progressing over the marking periods (for example: How is Jane0003 Doe0003 doing?)\n"
+            "- How one student is progressing over the marking periods (for example: How is Jane0241 Doe0241 doing?)\n"
             "- What to reteach or review (for example: What should I reteach in Algebra 1 (3) with Smith0010?)\n"
             "- What students should learn before a standard, topic or lesson (for example: What should students "
-            "know before 8.EE.C.8?). Add the state, such as Texas or Multi-State, if you know it.\n"
+            "know before 8.EE.C.8 in Multi-State?). Add the state, such as Texas or Multi-State, if you know it.\n"
             "Answers use only the student data and standards on record, and every answer lists its sources.")
 
 
@@ -51,7 +56,7 @@ def not_in_jurisdiction(concept: str | None, jurisdiction: str, others: list[str
 
 def no_prerequisites(ref: int, title: str | None = None) -> str:
     what = f"{title} [{ref}]" if title else f"[{ref}]"
-    return f"No prerequisites are recorded in the graph for {what}, and no aligned standard has any either."
+    return f"No prerequisites are on record for {what}, or for any standard aligned with it."
 
 
 def aligned_note(target_ref: int, aligned_ref: int) -> str:
@@ -60,17 +65,20 @@ def aligned_note(target_ref: int, aligned_ref: int) -> str:
 
 
 def further_back_header() -> str:
-    return "Further back (indirect; check these only if the above is shaky):"
+    return "Further back (indirect; worth a look if students struggle with the ones above):"
 
 
 def steps_back(distance: int | None) -> str:
     return f"{distance} steps back"
 
 
+GO_FURTHER = "To look one step further back, you can ask:"  # orchestrator/next_step.py finds the line by this
+
+
 def go_further(name: str, *, lesson: bool) -> str:
     """Suggests only a question the pipeline can actually answer."""
     ask = f'What should students know before the lesson "{name}"?' if lesson else f"What should students learn before {name}?"
-    return f"To look one step further back, you can ask: {ask}"
+    return f"{GO_FURTHER} {ask}"
 
 
 def followup_unknown_ref(available: list[int]) -> str:
@@ -90,15 +98,17 @@ def further_back_intro(title: str, ref: int = 1) -> str:
 
 
 def no_detail(title: str, ref: int = 1) -> str:
-    return f"{title} [{ref}] is in the graph, but the graph has no description or lesson detail for it."
+    return f"{title} [{ref}] is on record, but there is no description or lesson detail for it."
 
 
 def refused() -> str:
-    return "I could not produce an answer that is verifiable against the graph, so I will not answer."
+    # also used on the student path (orchestrator/student/fetch.py), so it names no question type
+    return "I couldn't write an answer I can check against the records, so I won't guess. Asking again usually works."
 
 
 def unavailable() -> str:
-    return "The model or database is temporarily unavailable. Please try again shortly."
+    # also used when only the student data is down, so it does not say the whole assistant is down
+    return "Something I need is temporarily unavailable. Try again in a minute."
 
 
 def timed_out() -> str:

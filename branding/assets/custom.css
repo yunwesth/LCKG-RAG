@@ -1,0 +1,23 @@
+/* NVAI colors for Open WebUI 0.13.4 (branding plan B4). Navy and gold are the owner's logo colors (2026-12-05). Colors only, no layout.
+   Navy is the base; Vegas gold only for small accents (never as text on a light background). */
+:root { --nvai-navy: #103579; --nvai-gold: #CDAA54; --nvai-surface: #F7F6F1; --nvai-ink: #1B1B1F; }
+
+/* light-mode page background and body text */
+html:not(.dark) body, html:not(.dark) #chat-container { background-color: var(--nvai-surface) !important; color: var(--nvai-ink); }
+
+/* user message bubble: navy with white text (contrast 11.6:1) */
+body .chat-user div.rounded-3xl { background-color: var(--nvai-navy) !important; color: #fff !important; }
+body .chat-user div.rounded-3xl * { color: #fff !important; }
+html.dark body .chat-user div.rounded-3xl { box-shadow: inset 3px 0 0 var(--nvai-gold); }
+
+/* send button when it can be pressed */
+#send-message-button:not(:disabled) { background-color: var(--nvai-navy) !important; color: #fff !important; }
+html.dark #send-message-button:not(:disabled) { background-color: var(--nvai-gold) !important; color: var(--nvai-navy) !important; }
+
+/* keyboard focus ring: navy on light (gold is only 2.05:1 there, below the 3:1 WCAG needs), gold on dark */
+:focus-visible { outline: 2px solid var(--nvai-navy) !important; outline-offset: 2px; }
+html.dark :focus-visible { outline-color: var(--nvai-gold) !important; }
+
+/* links in answers: navy on light, gold on dark (gold on navy/dark is readable) */
+html:not(.dark) .markdown-prose a { color: var(--nvai-navy) !important; }
+html.dark .markdown-prose a { color: var(--nvai-gold) !important; }

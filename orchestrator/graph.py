@@ -13,7 +13,7 @@ from common.errors import KGUnavailable, LLMUnavailable
 from common.protocols import ChatModel, Tracer, TurnMemory
 from common.settings import MemorySettings
 from common.tracing import NoopTracer
-from orchestrator import messages, progress
+from orchestrator import layout, messages, progress
 from orchestrator.chat import make_chat
 from orchestrator.followup import make_explain, make_followup_understand, make_recall_evidence
 from orchestrator.ports import KnowledgeTools
@@ -101,8 +101,9 @@ class Pipeline:
                  tracer: Tracer | None = None, model_name: str | None = None,
                  memory: TurnMemory | None = None, memory_settings: MemorySettings | None = None,
                  student: StudentData | None = None, student_rules: StudentRules | None = None,
-                 linker: KgLinker | None = None, chat_system: str | None = None) -> None:
+                 linker: KgLinker | None = None, chat_system: str | None = None, fold_details: bool = False) -> None:
         self._model_name = model_name
+        self._fold = fold_details  # answer layout "summary + one fold" (orchestrator/layout.py)
         # follow-ups need both a store and its limits; without them the pipeline behaves as before
         self._memory = memory if memory is not None and memory_settings is not None else None
         self._memory_cfg = memory_settings
@@ -149,6 +150,12 @@ class Pipeline:
         except Exception as exc:  # noqa: BLE001 - fail closed; log the type only  # fail closed on anything unexpected; log the type only (messages may hold prompts)
             logger.error("pipeline failed: %s", type(exc).__name__)
             return refused(messages.refused())
+        # the fold goes in BEFORE memory stores the reply: memory keys hash the reply the client echoes back
+        if self._fold:
+            try:
+                state = layout.fold(state)
+            except Exception as exc:  # noqa: BLE001 - a layout bug must not lose a verified answer; send it unfolded
+                logger.error("layout fold failed: %s", type(exc).__name__)
         # only a finished, verified answer is remembered (never a timeout or a refusal); a failure here is logged, not raised
         # student answers are never stored: a later "What is [2]?" must not explain an old KG item (C2 design 5.4)
         if self._memory is not None and self._memory_cfg is not None and not is_student_question(state):
