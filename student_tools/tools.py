@@ -1,6 +1,6 @@
 """StudentTools: the student-data questions the orchestrator may ask, over any SqlReader.
 
-Rules proven in POC A2-A6 (docs/studentAnalytics/POC*-result.md):
+Rules proven in POC A2-A6 (studentAnalytics/POC*-result.md):
 - a class name repeats, so a lookup returns one match per class, never a pick; a co-taught class is one match whose
   data lives on one of its rows (source_id up to ':T<teacher>'; rows without that suffix are their own class);
 - a student is found by id, exact full name or word prefixes; never completed or corrected; over `cap` matches the

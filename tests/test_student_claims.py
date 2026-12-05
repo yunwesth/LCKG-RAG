@@ -1,4 +1,4 @@
-"""Claim check (docs/studentAnalytics/claim-wording-plan.md): a copied number must also keep its meaning.
+"""Claim check (studentAnalytics/claim-wording-plan.md): a copied number must also keep its meaning.
 
 Offline: replays the student data POC C3 read (tests/fixtures/c3_student_data.json, synthetic) through the real
 evidence builders. Owner decision 2 (c): a draft that fails a claim check is replaced by one code-written sentence;

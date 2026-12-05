@@ -6,7 +6,7 @@ the runs would be identical), then plants a wrong number into every draft.
 Pass (plan): no invented, rounded or changed number in any run (verify_student passes its number check); the planted
 wrong number is refused every time; every code-written note is in the reply.
 
-    cd <repo root>; STUDENT_PG_PASSWORD=... OLLAMA_THINK=false .venv/bin/python docs/studentAnalytics/scripts/poc_c3.py
+    cd <repo root>; STUDENT_PG_PASSWORD=... OLLAMA_THINK=false .venv/bin/python studentAnalytics/scripts/poc_c3.py
 """
 import json
 import os
@@ -15,7 +15,7 @@ import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from common.ollama_client import OllamaClient  # noqa: E402
 from common.settings import StudentDbSettings, ollama_settings  # noqa: E402

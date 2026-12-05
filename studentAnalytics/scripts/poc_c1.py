@@ -4,13 +4,13 @@ Runs the real `orchestrator/understand.py` (with the student intents) against th
 Pass (plan): right intent and names in at least 14 of 15 student questions; no curriculum question routed to the
 student path; names copied, never completed or corrected.
 
-    cd <repo root>; OLLAMA_THINK=false .venv/bin/python docs/studentAnalytics/scripts/poc_c1.py
+    cd <repo root>; OLLAMA_THINK=false .venv/bin/python studentAnalytics/scripts/poc_c1.py
 """
 import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from common.ollama_client import OllamaClient  # noqa: E402
 from common.settings import ollama_settings  # noqa: E402
