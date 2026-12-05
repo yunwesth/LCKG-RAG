@@ -19,9 +19,14 @@ def unsupported() -> str:
 
 
 def guidance() -> str:
-    """Fixed note after a small-talk reply: what the assistant can actually do."""
-    return ("I can help with prerequisite questions: ask what students should learn before a standard code "
-            "(for example 5.NF.B.5), a math topic or a lesson, and add the state (for example Texas or Multi-State) if you know it.")
+    """Fixed note after a small-talk reply: what the assistant can actually do (student data and standards)."""
+    return ("I'm here to help teachers make sense of their student data and the standards behind it. You can ask me:\n"
+            "- How a class is doing, standard by standard (for example: How is Algebra 1 (3) with Smith0010 doing?)\n"
+            "- How one student is progressing over the marking periods (for example: How is Jane0003 Doe0003 doing?)\n"
+            "- What to reteach or review (for example: What should I reteach in Algebra 1 (3) with Smith0010?)\n"
+            "- What students should learn before a standard, topic or lesson (for example: What should students "
+            "know before 8.EE.C.8?). Add the state, such as Texas or Multi-State, if you know it.\n"
+            "Answers use only the student data and standards on record, and every answer lists its sources.")
 
 
 _SAFE_TOPIC = re.compile(r"[A-Za-z0-9 '\-/]{1,60}")

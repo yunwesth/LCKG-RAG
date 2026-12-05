@@ -64,6 +64,12 @@ class OrchestratorSettings(BaseSettings):
     max_concurrent: int = Field(2, ge=1, validation_alias="ORCH_MAX_CONCURRENT")
     queue_wait_s: float = Field(30.0, gt=0, validation_alias="ORCH_QUEUE_WAIT_S")
     keepalive_s: float = Field(10.0, gt=0, validation_alias="ORCH_KEEPALIVE_S")
+    # the model id the chat UI lists and shows as the model name (Open WebUI: model selector)
+    model_id: str = Field("lcrag", pattern=r"^[A-Za-z0-9][A-Za-z0-9._\-]{0,63}\z", validation_alias="ORCH_MODEL_ID")
+    # how the assistant introduces itself in small talk ("who are you?"); plain words only, because both go into the
+    # chat prompt and the chat reply refuses digits and brackets
+    assistant_name: str = Field("lcrag", pattern=r"^[A-Za-z][A-Za-z .'\-]{0,39}\z", validation_alias="ORCH_ASSISTANT_NAME")
+    assistant_maker: str = Field("", pattern=r"^[A-Za-z .'\-]{0,60}\z", validation_alias="ORCH_ASSISTANT_MAKER")
     # Developer aid: append the audit trail (prompt, evidence, raw model text) under each reply. Off by default
     # because it shows the system prompt and unverified model output to whoever is chatting.
     show_audit: bool = Field(False, validation_alias="ORCH_SHOW_AUDIT")

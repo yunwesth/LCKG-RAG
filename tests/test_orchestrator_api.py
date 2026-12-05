@@ -28,7 +28,8 @@ class FakePipeline:
 def cfg(**env):
     # a developer's local .env may turn the audit log or progress lines on, or set an API key (the demo does);
     # tests must not depend on it
-    return OrchestratorSettings(**{"ORCH_SHOW_AUDIT": False, "ORCH_SHOW_PROGRESS": False, "ORCH_API_KEY": "", **env})
+    return OrchestratorSettings(**{"ORCH_SHOW_AUDIT": False, "ORCH_SHOW_PROGRESS": False, "ORCH_API_KEY": "",
+                                   "ORCH_MODEL_ID": "lcrag", **env})
 
 
 def make(pipeline=None, **env):
@@ -133,3 +134,22 @@ def test_serve_refuses_to_expose_an_unauthenticated_api():
     assert check_exposure(cfg(ORCH_HOST="0.0.0.0")) is not None
     assert check_exposure(cfg(ORCH_HOST="0.0.0.0", ORCH_API_KEY="k")) is None
     assert check_exposure(cfg()) is None
+
+
+def test_model_id_comes_from_settings():
+    c = make(ORCH_MODEL_ID="NVAI")
+    assert c.get("/v1/models").json()["data"][0]["id"] == "NVAI"
+    assert c.post("/v1/chat/completions", json=BODY).json()["model"] == "NVAI"
+    body = {**BODY, "stream": True, "stream_options": {"include_usage": True}}
+    chunks = [json.loads(line[6:]) for line in c.post("/v1/chat/completions", json=body).text.splitlines()
+              if line.startswith("data: {")]
+    assert len(chunks) > 2 and all(ch["model"] == "NVAI" for ch in chunks)
+    assert any(ch["choices"] == [] for ch in chunks)          # the usage chunk is covered too
+
+
+def test_model_id_refuses_spaces_and_markup():
+    import pytest
+    from pydantic import ValidationError
+    for bad in ("NV AI", "<b>NVAI</b>", ""):
+        with pytest.raises(ValidationError):
+            cfg(ORCH_MODEL_ID=bad)

@@ -28,7 +28,7 @@ from orchestrator.audit import render_audit, strip_audit
 from orchestrator.progress import strip_reasoning
 from orchestrator.state import State
 
-MODEL_NAME = "lcrag"
+MODEL_NAME = "lcrag"  # default model id; the served id comes from ORCH_MODEL_ID
 CHUNK_CHARS = 40
 USAGE = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
 SSE_HEADERS = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
@@ -68,16 +68,17 @@ class ChatRequest(BaseModel):
     stream_options: dict[str, Any] | None = None
 
 
-def _chunk(cid: str, delta: dict[str, Any], finish: str | None = None, extra: dict[str, Any] | None = None) -> str:
-    body: dict[str, Any] = {"id": cid, "object": "chat.completion.chunk", "created": int(time.time()), "model": MODEL_NAME,
+def _chunk(cid: str, delta: dict[str, Any], finish: str | None = None, extra: dict[str, Any] | None = None,
+           model: str = MODEL_NAME) -> str:
+    body: dict[str, Any] = {"id": cid, "object": "chat.completion.chunk", "created": int(time.time()), "model": model,
                             "choices": [{"index": 0, "delta": delta, "finish_reason": finish}]}
     if extra:
         body.update(extra)
     return f"data: {json.dumps(body, ensure_ascii=False)}\n\n"
 
 
-def _usage_chunk(cid: str) -> str:
-    body = {"id": cid, "object": "chat.completion.chunk", "created": int(time.time()), "model": MODEL_NAME,
+def _usage_chunk(cid: str, model: str = MODEL_NAME) -> str:
+    body = {"id": cid, "object": "chat.completion.chunk", "created": int(time.time()), "model": model,
             "choices": [], "usage": USAGE}
     return f"data: {json.dumps(body)}\n\n"
 
@@ -106,6 +107,11 @@ def _reports_progress(pipeline: Runner) -> bool:
 
 def create_app(pipeline: Runner, settings: OrchestratorSettings | None = None) -> FastAPI:
     cfg = settings or orchestrator_settings()
+    model_id = cfg.model_id
+
+    def chunk(cid: str, delta: dict[str, Any], finish: str | None = None, extra: dict[str, Any] | None = None) -> str:
+        return _chunk(cid, delta, finish, extra, model=model_id)
+
     gate = threading.BoundedSemaphore(cfg.max_concurrent)
     show_progress = cfg.show_progress and _reports_progress(pipeline)
     app = FastAPI(title="LCKG RAG orchestrator")
@@ -156,7 +162,7 @@ def create_app(pipeline: Runner, settings: OrchestratorSettings | None = None) -
 
     async def live_stream(cid: str, msgs: list[dict[str, str]], include_usage: bool) -> AsyncIterator[str]:
         """Starts at once and sends keepalive comments while the pipeline works, so proxies keep the connection."""
-        yield _chunk(cid, {"role": "assistant"})
+        yield chunk(cid, {"role": "assistant"})
         # Progress lines travel from the worker thread to this loop through a queue; they go out as reasoning text
         # (shown as a collapsible "thinking" block by the chat UI), never as answer content.
         lines: asyncio.Queue[str] = asyncio.Queue()
@@ -171,7 +177,7 @@ def create_app(pipeline: Runner, settings: OrchestratorSettings | None = None) -
                 done, _ = await asyncio.wait({task, getter}, timeout=cfg.keepalive_s, return_when=asyncio.FIRST_COMPLETED)
                 # a progress line arrived: forward it as reasoning text and wait again
                 if getter in done:
-                    yield _chunk(cid, {"reasoning_content": getter.result() + "\n"})
+                    yield chunk(cid, {"reasoning_content": getter.result() + "\n"})
                     continue
                 # no line this round: drop the unused getter (cancelling a pending get() loses nothing)
                 getter.cancel()
@@ -181,17 +187,17 @@ def create_app(pipeline: Runner, settings: OrchestratorSettings | None = None) -
                 yield ": keepalive\n\n"
             # progress lines that landed in the same instant the pipeline finished still go out before the answer
             while not lines.empty():
-                yield _chunk(cid, {"reasoning_content": lines.get_nowait() + "\n"})
+                yield chunk(cid, {"reasoning_content": lines.get_nowait() + "\n"})
             try:
                 state: State | None = task.result()
                 reply = reply_text(state)
             except ApiFailure as failure:
                 state, reply = None, failure.message
             for i in range(0, len(reply), CHUNK_CHARS):
-                yield _chunk(cid, {"content": reply[i:i + CHUNK_CHARS]})
-            yield _chunk(cid, {}, "stop", {"lcrag": _meta(state)})
+                yield chunk(cid, {"content": reply[i:i + CHUNK_CHARS]})
+            yield chunk(cid, {}, "stop", {"lcrag": _meta(state)})
             if include_usage:
-                yield _usage_chunk(cid)
+                yield _usage_chunk(cid, model_id)
             yield "data: [DONE]\n\n"
         finally:
             if getter is not None and not getter.done():
@@ -212,7 +218,7 @@ def create_app(pipeline: Runner, settings: OrchestratorSettings | None = None) -
     @app.get("/v1/models")
     def models(request: Request) -> dict[str, Any]:
         authorize(request)
-        return {"object": "list", "data": [{"id": MODEL_NAME, "object": "model", "owned_by": "lcrag"}]}
+        return {"object": "list", "data": [{"id": model_id, "object": "model", "owned_by": "lcrag"}]}
 
     @app.post("/v1/chat/completions", responses=_RESPONSES)
     async def completions(req: ChatRequest, request: Request):
@@ -225,7 +231,7 @@ def create_app(pipeline: Runner, settings: OrchestratorSettings | None = None) -
                                      headers=SSE_HEADERS)
         state = await asyncio.to_thread(execute, msgs)
         return {
-            "id": cid, "object": "chat.completion", "created": int(time.time()), "model": MODEL_NAME,
+            "id": cid, "object": "chat.completion", "created": int(time.time()), "model": model_id,
             "choices": [{"index": 0, "message": {"role": "assistant", "content": reply_text(state)}, "finish_reason": "stop"}],
             "usage": USAGE, "lcrag": _meta(state),
         }

@@ -16,6 +16,7 @@ from common.settings import (
 from common.tracing import build_tracer
 from kg_tools.neo4j_client import Neo4jReader
 from kg_tools.tools import KGTools
+from orchestrator.chat import system_prompt
 from orchestrator.graph import Pipeline
 from orchestrator.student.models import StudentRules
 
@@ -47,8 +48,10 @@ def build_pipeline() -> Pipeline:
     student, ping = _student_tools(students)
     if ping is not None:
         checks.append(ping)
-    return Pipeline(llm, KGTools(reader, llm), timeout_s=orchestrator_settings().total_timeout_s,
+    orch = orchestrator_settings()
+    return Pipeline(llm, KGTools(reader, llm), timeout_s=orch.total_timeout_s,
                     closers=(reader.close, llm.close), checks=checks, tracer=build_tracer(),
                     model_name=ollama_settings().chat_model,
                     memory=build_turn_memory(memory_settings()), memory_settings=memory_settings(),
-                    student=student, student_rules=StudentRules.from_settings(students))
+                    student=student, student_rules=StudentRules.from_settings(students),
+                    chat_system=system_prompt(orch.assistant_name, orch.assistant_maker))

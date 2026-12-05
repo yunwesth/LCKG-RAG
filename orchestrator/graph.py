@@ -52,7 +52,7 @@ def _is_small_talk(s: State) -> bool:
 
 def build_graph(chat: ChatModel, tools: KnowledgeTools, tracer: Tracer | None = None, *,
                 student: StudentData | None = None, student_rules: StudentRules | None = None,
-                linker: KgLinker | None = None):
+                linker: KgLinker | None = None, chat_system: str | None = None):
     tracer = tracer or NoopTracer()
     chat, tools = TracedChat(chat, tracer), TracedTools(tools, tracer)
     # the student branch (orchestrator/student): without student data its first node replies "not connected"
@@ -66,7 +66,7 @@ def build_graph(chat: ChatModel, tools: KnowledgeTools, tracer: Tracer | None = 
         ("retrieve", make_retrieve(tools)),
         ("synthesize", make_synthesize(chat)),
         ("verify", verify),
-        ("chat", make_chat(chat)),
+        ("chat", make_chat(chat, chat_system)),
         ("followup_understand", make_followup_understand(chat)),
         ("recall_evidence", make_recall_evidence(tools)),
         ("explain", make_explain(chat)),
@@ -101,13 +101,14 @@ class Pipeline:
                  tracer: Tracer | None = None, model_name: str | None = None,
                  memory: TurnMemory | None = None, memory_settings: MemorySettings | None = None,
                  student: StudentData | None = None, student_rules: StudentRules | None = None,
-                 linker: KgLinker | None = None) -> None:
+                 linker: KgLinker | None = None, chat_system: str | None = None) -> None:
         self._model_name = model_name
         # follow-ups need both a store and its limits; without them the pipeline behaves as before
         self._memory = memory if memory is not None and memory_settings is not None else None
         self._memory_cfg = memory_settings
         self._tracer = tracer or NoopTracer()
-        self._graph = build_graph(chat, tools, self._tracer, student=student, student_rules=student_rules, linker=linker)
+        self._graph = build_graph(chat, tools, self._tracer, student=student, student_rules=student_rules, linker=linker,
+                                  chat_system=chat_system)
         self._timeout_s = timeout_s
         self._closers, self._checks = list(closers), list(checks)
         self._pool = ThreadPoolExecutor(max_workers=8, thread_name_prefix="lcrag")

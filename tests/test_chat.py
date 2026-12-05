@@ -3,7 +3,7 @@ import json
 
 from orchestrator import messages
 from orchestrator.graph import Pipeline
-from orchestrator.state import Status
+from orchestrator.state import State, Status
 
 CHAT = {"intent": "chat", "concept": None, "code": None, "jurisdiction": None}
 
@@ -80,3 +80,53 @@ def test_chat_intent_with_a_code_still_goes_to_the_graph():
     chat = ScriptedChat({**CHAT, "code": "8.EE.C.8"}, reply="Students should first learn [2] before [1].")
     out = Pipeline(chat, tools).run([{"role": "user", "content": "Hi! What comes before 8.EE.C.8?"}])
     assert out.status is not Status.CHAT
+
+
+def test_who_are_you_prompt_uses_the_configured_name_and_maker():
+    from orchestrator.chat import make_chat, system_prompt
+    prompt = system_prompt("NVAI", "the NVRHS AI Team")
+    assert "You are NVAI" in prompt and "built by the NVRHS AI Team" in prompt and "lcrag" not in prompt
+    assert "built by" not in system_prompt("NVAI")       # no maker configured: no "built by" line
+
+    class Echo:
+        def chat(self, messages, **_):
+            self.messages = messages
+            return "Hi, I am NVAI, built by the NVRHS AI Team."
+    model = Echo()
+    out = make_chat(model, system=prompt)(State(messages=[{"role": "user", "content": "who are you?"}]))
+    assert model.messages[0]["content"] == prompt
+    assert out["reply"].startswith("Hi, I am NVAI, built by the NVRHS AI Team.")
+
+
+def test_assistant_name_settings_refuse_digits_and_markup():
+    import pytest
+    from pydantic import ValidationError
+
+    from common.settings import OrchestratorSettings
+    for bad in ({"ORCH_ASSISTANT_NAME": "NVAI 2"}, {"ORCH_ASSISTANT_MAKER": "<b>team</b>"},
+                {"ORCH_ASSISTANT_NAME": ""}, {"ORCH_ASSISTANT_NAME": "NVAI\n"}, {"ORCH_ASSISTANT_MAKER": "a" * 61}):
+        with pytest.raises(ValidationError):
+            OrchestratorSettings(**bad)
+    ok = OrchestratorSettings(ORCH_ASSISTANT_NAME="NVAI", ORCH_ASSISTANT_MAKER="the NVRHS AI Team")
+    assert (ok.assistant_name, ok.assistant_maker) == ("NVAI", "the NVRHS AI Team")
+
+
+def test_guidance_says_it_helps_teachers_with_student_data_and_standards():
+    text = messages.guidance()
+    assert "teachers" in text and "student data" in text and "standards" in text
+    assert "reteach" in text and "before 8.EE.C.8" in text      # both paths are introduced with an example
+
+
+def test_building_the_pipeline_does_not_read_the_assistant_settings(monkeypatch):
+    # wiring passes the prompt in; a bad local value must not break graph building or other tests
+    monkeypatch.setenv("ORCH_ASSISTANT_NAME", "bad name 1")
+
+    class Echo:
+        def chat(self, messages, **_):
+            self.system = messages[0]["content"]
+            return "Hello there!"
+    model = Echo()
+    from orchestrator.chat import make_chat, system_prompt
+    make_chat(model)(State(messages=[{"role": "user", "content": "hi"}]))
+    assert model.system == system_prompt("lcrag")
+
