@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "LCKG-RAG: the whole framework (curriculum KG path + student analytics path, 2026-12-04)",
+    "output": "framework-overview.html",
+    "locale": "en",
+    "feedback_links": false,
+    "quality_profile": "showcase"
+  },
+  "layout": { "mode": "auto" },
+  "components": [
+    { "id": "teacher", "type": "external", "label": "Teacher", "sublabel": "Open WebUI :3000", "explanation": "The user. Asks curriculum questions (prerequisites, lessons, standards) or student questions (a class, a student, what to reteach). For the demo: one super account that sees all data." },
+    { "id": "api", "type": "frontend", "label": "Chat API", "sublabel": "scripts.serve, FastAPI", "explanation": "OpenAI-compatible /v1/chat/completions with SSE streaming (orchestrator/api.py). Size limits, optional API key, total timeout; any failure becomes a safe reply. Can stream progress lines and show an audit log in the chat." },
+    { "id": "memory", "type": "database", "label": "Turn memory", "sublabel": "RAM only, TTL", "explanation": "common/memory.py + orchestrator/turn_memory.py. Keeps ids and numbers of the last answer so 'What is [2]?' works. Keyed by a hash of the earlier turns; student runs skip it." },
+    { "id": "followup", "type": "backend", "label": "Follow-up branch", "sublabel": "explain [n], further back", "explanation": "orchestrator/followup.py: followup_understand -> recall_evidence -> explain -> verify. Starts only when turn memory recognises the previous reply." },
+    { "id": "understand", "type": "backend", "label": "Understand", "sublabel": "LLM fills a JSON form", "explanation": "orchestrator/understand.py: intent (prerequisites, lookup, chat, unsupported, section_summary, student_progress, reteach) plus concept, code, jurisdiction, section, student, teacher. Names copied as written. Invalid output fails closed. Small talk goes to the chat node; a student intent goes to the student path; everything else to Resolve." },
+    { "id": "resolve", "type": "backend", "label": "Resolve", "sublabel": "find the KG node, or ask", "explanation": "orchestrator/resolve.py: code lookup or hybrid search; asks for a jurisdiction when a code repeats; asks instead of picking an unrelated node, with nearby suggestions." },
+    { "id": "retrieve", "type": "backend", "label": "Retrieve", "sublabel": "prerequisites, lesson content", "explanation": "orchestrator/retrieve.py: buildsTowards / hasDependency prerequisites (depth 3), alignment fallback, lesson standards and outline." },
+    { "id": "synth", "type": "backend", "label": "Synthesize", "sublabel": "cited answer [n]", "explanation": "orchestrator/synthesize.py: the LLM writes from numbered evidence only; code writes the preamble and the 'further back' list." },
+    { "id": "verify", "type": "security", "label": "Verify", "sublabel": "citations, codes, no links", "explanation": "orchestrator/verify.py: fail closed. Citations must exist, codes must be in the evidence, no URLs or think tags." },
+    { "id": "who", "type": "backend", "label": "Resolve who", "sublabel": "class or student, never a guess", "explanation": "orchestrator/student/resolve.py: matches the copied name in Postgres. One match continues; several give 'which one?' (more than 5: ask for the full name); none gives 'not found'." },
+    { "id": "fetch", "type": "backend", "label": "Fetch analytics", "sublabel": "numbers + notes by code", "explanation": "orchestrator/student/fetch.py + evidence.py: mastery per standard, bands, share mastered, cumulative trend, most-missed questions; every number is formatted and every note written by code." },
+    { "id": "ssynth", "type": "backend", "label": "Synthesize student", "sublabel": "short cited summary", "explanation": "orchestrator/student/synthesize.py: the LLM writes only a short summary that cites rows; code adds the notes and the facts table." },
+    { "id": "sverify", "type": "security", "label": "Verify student", "sublabel": "number + claim check", "explanation": "orchestrator/student/verify.py + claims.py: every number must be in a cited row; five fixed misreadings refused; a wrong claim is replaced by a code-written sentence. POC C3 passed (planted wrong number refused 40/40)." },
+    { "id": "linkkg", "type": "backend", "label": "link_kg slot", "sublabel": "B: after the demo", "explanation": "orchestrator/student/path.py: when a KgLinker is configured, adds KG prerequisites for weak standards between fetch and synthesize. Not configured for the demo (POC B deferred)." },
+    { "id": "kgtools", "type": "security", "label": "kg_tools", "sublabel": "typed tools + Cypher guard", "explanation": "kg_tools/tools.py: search, get_node, find_standard_by_code, neighbors, prerequisites, lesson content. Fixed .cypher files, a read-only guard and execute_read only." },
+    { "id": "studenttools", "type": "security", "label": "student_tools", "sublabel": "fixed SQL, read-only", "explanation": "student_tools/: fixed .sql files; psycopg only in pg_reader.py; read-only transaction, statement_timeout and a row cap." },
+    { "id": "neo4j", "type": "database", "label": "Neo4j KG", "sublabel": "315k nodes, vector indexes", "explanation": "lcrag-neo4j (bolt 7688): the Learning Commons Knowledge Graph with 1024-dim embeddings per label." },
+    { "id": "postgres", "type": "database", "label": "Postgres nv-live", "sublabel": "synthetic, :5433", "explanation": "nvsyn-postgres, database nv_live_synthetic, role app_reader (SELECT only). 960 students, 248 sections, 1,840 assessments." },
+    { "id": "ollama", "type": "cloud", "label": "Ollama", "sublabel": "qwen3:14b + embeddings", "explanation": "Local LLM: qwen3:14b for Understand, Synthesize and chat; qwen3-embedding:0.6b for search. Reached only through the Protocols in common/protocols.py, so vLLM can replace it." },
+    { "id": "langfuse", "type": "cloud", "label": "Langfuse", "sublabel": "spans, content off", "explanation": "Self-hosted tracing (:3100): one span per node and tool call. Content capture off during the demo; no-op without keys." },
+    { "id": "evals", "type": "backend", "label": "Eval gate", "sublabel": "51 cases over HTTP", "explanation": "scripts.run_evals: asks the running API, scores status, target and citations, compares 6 metrics with baseline.json. Last run: all 1.0." }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "KG path (curriculum)", "wraps": ["resolve", "retrieve", "synth", "verify"] },
+    { "kind": "region", "label": "Student path (orchestrator/student)", "wraps": ["who", "fetch", "linkkg", "ssynth", "sverify"] }
+  ],
+  "connections": [
+    { "id": "c1", "from": "teacher", "to": "api", "label": "chat, SSE", "variant": "emphasis" },
+    { "id": "c2", "from": "api", "to": "understand", "label": "messages", "variant": "emphasis" },
+    { "id": "c3", "from": "api", "to": "memory", "label": "recall / save" },
+    { "id": "c4", "from": "api", "to": "followup", "label": "memory hit", "variant": "dashed" },
+    { "id": "c5", "from": "understand", "to": "resolve", "label": "curriculum" },
+    { "id": "c6", "from": "understand", "to": "who", "label": "student intent", "variant": "emphasis" },
+    { "id": "c7", "from": "resolve", "to": "retrieve", "label": "target" },
+    { "id": "c8", "from": "retrieve", "to": "synth", "label": "evidence" },
+    { "id": "c9", "from": "synth", "to": "verify", "label": "draft" },
+    { "id": "c10", "from": "who", "to": "fetch", "label": "class / student" },
+    { "id": "c11", "from": "fetch", "to": "ssynth", "label": "rows + notes" },
+    { "id": "c12", "from": "ssynth", "to": "sverify", "label": "draft" },
+    { "id": "c13", "from": "fetch", "to": "linkkg", "label": "weak codes", "variant": "dashed" },
+    { "id": "c14", "from": "retrieve", "to": "kgtools", "label": "tool calls" },
+    { "id": "c15", "from": "kgtools", "to": "neo4j", "label": "read-only Cypher", "variant": "security" },
+    { "id": "c16", "from": "fetch", "to": "studenttools", "label": "tool calls" },
+    { "id": "c17", "from": "studenttools", "to": "postgres", "label": "read-only SQL", "variant": "security" },
+    { "id": "c18", "from": "understand", "to": "ollama", "label": "LLM" },
+    { "id": "c19", "from": "kgtools", "to": "ollama", "label": "embeddings" },
+    { "id": "c20", "from": "api", "to": "langfuse", "label": "spans", "variant": "dashed" },
+    { "id": "c21", "from": "evals", "to": "api", "label": "51 questions", "variant": "dashed" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "One question, two paths", "items": ["Understand decides: curriculum, student, small talk", "KG path reads Neo4j; student path reads Postgres", "Both end in a fail-closed Verify"] },
+    { "dot": "emerald", "title": "Status", "items": ["KG path: Phases 1-6, committed", "Student path: built, C1 + C3 pass, uncommitted", "51-case gate: all 1.0 after the change"] },
+    { "dot": "rose", "title": "Safety rules", "items": ["Both databases read-only, fixed queries only", "Numbers written by code, checked after the model", "Never guess a student or a node: ask"] },
+    { "dot": "amber", "title": "Not yet", "items": ["B: KG prerequisites for weak standards (link_kg)", "C4 speed, D1 Open WebUI check, D2 demo script", "DGX Spark + vLLM move"] }
+  ]
+}

@@ -27,6 +27,23 @@ Phase 0 done. Phase 1 (foundation) is complete except Ollama. Neo4j (`lcrag-neo4
 
 ## Log (newest first)
 
+### 2026-12-04: Review fixes for the NVAI branding change (ecc:python-reviewer, ecc:fastapi-reviewer)
+- HIGH fixed: `make_chat` read `.env` while the graph was built, so tests depended on local values. Now `orchestrator/wiring.py` builds the prompt with `chat.system_prompt(...)` and passes `chat_system=` through `Pipeline` -> `build_graph` -> `make_chat`; without it a fixed "lcrag" prompt is used. Test `test_building_the_pipeline_does_not_read_the_assistant_settings`.
+- `ORCH_MODEL_ID` now has a pattern (letters, digits, `. _ -`); all three patterns end with `\z` (pydantic uses the Rust regex engine: `\Z` is a schema error) so a trailing newline is refused. More negative tests; the stream test also covers the usage chunk. 684 tests pass, ruff clean; live: `/v1/models` = NVAI, "Who are you?" -> "I am NVAI, built by the NVRHS AI Team."
+- Left (not fixed, low): `ChatRequest.model` default and `evals/client.py` still send "lcrag" (the server ignores the requested model); guidance examples use demo names (Smith0010, Jane0003 Doe0003) and must change before real data.
+
+### 2026-12-04: Shorter self-introduction
+- `orchestrator/chat.py` prompt: on "who are you / who made you" the model says only "I am NVAI, built by the NVRHS AI Team." and no longer lists abilities (the fixed `guidance()` note right after it does). Live-checked for "Who are you?", "Who made you?", "Hi!". 682 tests pass.
+
+### 2026-12-04: Guidance text introduces both paths
+- `orchestrator/messages.py` `guidance()` (shown after every small-talk reply) now says NVAI helps teachers make sense of student data and the standards behind it, with example questions for class summary, student progress, reteach and prerequisites (taken from `evals/student_candidates.jsonl`; the class example answered live). Test added in `tests/test_chat.py`; 682 tests pass.
+
+### 2026-12-04: Self-introduction says NVAI, built by the NVRHS AI Team
+- `OrchestratorSettings.assistant_name/assistant_maker` (`ORCH_ASSISTANT_NAME`, `ORCH_ASSISTANT_MAKER`; plain words only, digits refused because the chat reply drops digits); `orchestrator/chat.py` builds its prompt with `system_prompt()`. Two tests in `tests/test_chat.py`; 681 tests pass. Gotcha: a value with spaces must be quoted in `.env` (the shell sources it; unquoted it ran "NVRHS" as a command). Live: "Who are you?" -> "I am NVAI, built by the NVRHS AI Team. ..." The fixed guidance after it still names only prerequisite questions.
+
+### 2026-12-04: Model id NVAI via ORCH_MODEL_ID
+- `common/settings.py` `OrchestratorSettings.model_id` (`ORCH_MODEL_ID`, default `lcrag`); `orchestrator/api.py` serves it in `/v1/models`, JSON and streamed chunks. `.env`/`.env.example` set `NVAI`. New test in `tests/test_orchestrator_api.py` (helper pins `lcrag` so a local `.env` does not leak in). 679 tests pass, ruff clean on project packages. `scripts.serve` must be restarted to show it.
+
 ### 2026-12-04: Claim-check gaps fixed, C3 run 10 PASS (uncommitted)
 - Built `claim-check-gaps-plan.md` (all four gaps; result section added there): negation, no-change/stable claims, step anchors right after the verb, band word before the number, student counts as words (`orchestrator/student/number_words.py`, claim check only), progressive verbs, pronoun subjects, curly apostrophes. `StudentRow.points` (`PathPoint`) carries every snapshot of a trend row. Student reteach evidence lists standards first, then questions.
 - Owner then asked for the wrong-standard check (`_attribution`: a number or cited question must belong to a standard the clause names) and a third review round; round-3 python regressions fixed with tests. Three review rounds (`ecc:python-reviewer`, `ecc:rag-pipeline-reviewer`); 678 tests pass, ruff clean on code dirs. C3 run 9 35/1/4 FAIL (citation slips in reteach), run 10 36/2/2 PASS. Known limits listed in the plan doc ("shows declines" style wording is the main one).
@@ -315,3 +332,6 @@ Four Korean diagrams (architecture, workflow, sequence, dataflow) generated with
 - Owner demo decisions built: classes, standards and questions with fewer than `STUDENT_MIN_CLASS_SIZE` (5) students hidden with a note; no "lowest student score"; "nothing new assessed since" on class rows; demo `.env` (`ORCH_SHOW_AUDIT=false`, `ORCH_API_KEY`), Open WebUI key from `.env` and sign-up off in `docker-compose.yml`.
 - Reviews: `ecc:python-reviewer` (two rounds), `ecc:security-reviewer` (nothing blocks; web-address names fixed), `ecc:rag-pipeline-reviewer` (approve with conditions; open items in the checklist). 509 tests pass, ruff clean.
 
+
+#### 2026-12-04 (night 13) — Archify diagram of the whole framework
+- New `docs/archify-diagrams/framework-overview.html` (+ candidate): architecture of the KG path and the built student path, drawn from `orchestrator/graph.py` and `orchestrator/student/path.py`. Archify gates pass; checked in headless Chrome. Published privately: https://claude.ai/artifact/A7uoykSdTe3DQmPKDL5361; listed in `docs/MultiReps.md`.
