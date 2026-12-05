@@ -13,6 +13,7 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
 from orchestrator.sanitize import defang
+from orchestrator.student import claims
 from orchestrator.student.messages import class_label, student_label
 from orchestrator.student.models import Analytics, PathPoint, StudentRow, StudentRules
 from student_tools.models import (
@@ -35,16 +36,32 @@ NAME_CHARS = 80      # class, teacher and assessment names
 ANSWER_CHARS = 20    # a stored wrong answer (free text in real data)
 # database text is typed by people (teachers, the SIS, vendors, students): it reaches the screen after Verify, so links,
 # images and markdown/HTML control characters are removed (security review H1)
-# the bare-domain branch skips a token that goes on ".B.6": that is a standard code such as G.CO.B.6, not a link
-_URLISH = re.compile(r"\S*(?:://|www\.|//)\S*|\b(?:data|javascript):\S*|\b[\w-]+\.(?:com|net|org|io|edu|gov|ly|co|me|app|dev)\b(?!\.[\w.]*\d)\S*",
+_URLISH = re.compile(r"\S*(?:://|www\.|//)\S*|\b(?:data|javascript):\S*|\b[\w-]+\.(?:com|net|org|io|edu|gov|ly|co|me|app|dev)\b\S*",
                      re.IGNORECASE)
+_TRAILING = ".,;:!?)"
+# in a code a domain-like part is followed by a cluster letter and a number (G.CO.B.6); "EVIL.COM.9", "G.CO.A.1.COM"
+# are hosts in capitals (security review of decision 1)
+_TLD_OUTSIDE_CODE = re.compile(r"(?:^|[.\-])(?:COM|NET|ORG|IO|EDU|GOV|LY|CO|ME|APP|DEV)(?=[.\-]|$)(?![.\-][A-Z]+[.\-]\d)")
+
+
+def is_code_token(token: str) -> bool:
+    """A whole standard code written in capitals (G.CO.B.6, HS-ETS1-2, 6.1.12.GEOGI.12.A), punctuation after it
+    allowed. Such a token is never a link, although "G.CO" looks like a domain (falsification S1); "evil.com.9" is
+    code-shaped but has lower-case letters (owner decision 1, 2026-12-05). All 121 codes in the data are capitals."""
+    core = token.rstrip(_TRAILING)
+    return (bool(claims.CODE.fullmatch(core)) and not any(c.islower() for c in core)
+            and not _TLD_OUTSIDE_CODE.search(core))
+
+
+def _unlink(m: re.Match[str]) -> str:
+    return m.group(0) if is_code_token(m.group(0)) else " "
 _MARKUP = re.compile(r"[\[\]!*_`<>|#\\~{}]")
 
 
 def plain_data(text: str | None, cap: int) -> str:
     """Any text that came from the database, made safe to show and to put in a prompt: one line, no URL-like
     text, no markdown or HTML control characters, at most `cap` characters. Parentheses stay ("Algebra 1 (3)")."""
-    flat = _MARKUP.sub(" ", _URLISH.sub(" ", " ".join((text or "").split())))
+    flat = _MARKUP.sub(" ", _URLISH.sub(_unlink, " ".join((text or "").split())))
     return " ".join(flat.split())[:cap].rstrip()
 
 
