@@ -900,3 +900,134 @@ def test_c3_question_of_the_earlier_code_may_be_cited_with_the_new_code():
     assert out["verify_reason"].startswith("passed"), out["verify_reason"]
     assert not verify("class reteach", "S.ID.B.6 is weak, see Algebra 1 Quiz 8 (Unit 4), question 9 [9].")[
         "verify_reason"].startswith("passed")
+
+
+# --- Falsification F5 (R6, R7): "m of n" is a pair of the named standard's row; "from X to Y" is two of that row's
+# points in time order (snapshot names, when written, must match too) ---
+F5_COUNT_BAD = [
+    ("class summary", "S.ID.B.6 has 18 of 24 students mastering it [2]."),              # S2 count_wrong: n is 23
+    ("class summary", "A.REI.B.3 [3]: 18 out of 23 students mastered it."),
+    ("class summary", "21 of 24 students mastered S.ID.B.6 [2]."),
+    ("class summary", "F.LE.A.1 has 95.8% of students mastered (22 of 24) [8]."),
+    ("class summary", "On A.REI.B.3, 19 of the 24 students have mastered it [3]."),
+    ("class reteach", "On this question, 18 of 24 students were fully right [5]."),
+]
+F5_COUNT_GOOD = [
+    ("class summary", "S.ID.B.6 has 78.3% of students mastered (18 of 23) [2]."),
+    ("class summary", "A.REI.B.3 has a class average score of 87.7% with 18 of 24 students mastering it [3]."),
+    ("class summary", "18 of 24 students mastered A.REI.B.3 and 5 of 24 are near [3]."),
+    ("class summary", "21 of 24 students mastered F.IF.B.4 [5]."),
+    ("class summary", "A.CED.A.1 [6] and F.IF.B.4 [5] both have 21 of 24 students mastered."),
+    ("class summary", "A.REI.B.3 [3] is one of 7 standards, with 18 of 24 students mastered."),
+    ("class reteach", "On this question, 16 of 24 students were fully right [5]."),
+    ("class reteach", "Every student, 24 of 24, earned at least partial credit on this question [5]."),
+]
+F5_PATH_BAD = [
+    ("student progress", "F.LE.A.4 went from 43.8% to 25.0% [5]."),                                  # order reversed
+    ("student progress", "F.IF.C.7.B went from 25.0% in 2026-27 MP2 to 33.3% in Current [2]."),      # 25.0% was MP1
+    ("student progress", "Her score on A.REI.A.2 went 46.7% -> 20.0% [6]."),
+    ("student progress", "A.REI.A.2: 2026-27 MP1 46.7% -> Current 20.0% [6]."),
+    ("student progress", "Her score went from 33.3% to 25.0% [2]."),
+    ("student progress", "F.IF.C.7.B [2] went from 25.0% to 33.3%, and F.LE.A.4 went from 43.8% to 25.0% [5]."),
+    ("student progress", "6.1.12.HISTORYUP.11.A moved from 36.4% in 2026-27 MP1 to 50.0% in Current [7]."),
+]
+F5_PATH_GOOD = [
+    ("student progress", ("On F.IF.C.7.B, her score has improved from 25.0% in 2026-27 MP1 to 33.3% in the Current "
+                          "snapshot [2].")),
+    ("student progress", "F.BF.B.3 dropped from 100.0% in 2026-27 MP1 to 42.9% in 2026-27 MP2 and remained at 42.9% [4]."),
+    ("student progress", "F.LE.A.4 rose from 25.0% in 2026-27 MP1 to 43.8% currently [5]."),
+    ("student progress", "She improved on 6.1.12.HISTORYUP.11.A from 37.5% to 50.0% [7]."),
+    ("student progress", "Her score on A.REI.A.2 went 2026-27 MP1 20.0% -> 2026-27 MP2 46.7% -> Current 46.7% [6]."),
+    ("student progress", "F.BF.B.3 dropped from 100.0% to 42.9% [4]."),
+    ("student progress", "Her scores range from 20.0% to 54.5% across A.REI.A.2 and A.APR.B.3 [6][8]."),
+    ("class summary", "Class averages run from 78.3% to 93.8% across S.ID.B.6 and F.LE.A.1 [2][8]."),
+]
+
+
+@pytest.mark.parametrize(("label", "draft"), F5_COUNT_BAD + F5_PATH_BAD)
+def test_f5_wrong_pair_or_path_falls_back(label, draft):
+    out = verify(label, draft)
+    assert not out["verify_reason"].startswith("passed"), out["verify_reason"]
+
+
+@pytest.mark.parametrize(("label", "draft"), F5_COUNT_GOOD + F5_PATH_GOOD)
+def test_f5_true_pair_or_path_passes(label, draft):
+    out = verify(label, draft)
+    assert out["verify_reason"].startswith("passed"), out["verify_reason"]
+
+
+# python + rag review of F5: the band word after a pair, a pair at the end of a sentence, dates as snapshot names,
+# "back to", and list subjects ("respectively")
+F5_REVIEW_BAD = [
+    ("class summary", "A.REI.B.3 has 1 of 24 students mastered [3]."),                  # 1 is the not-yet count
+    ("class summary", "All 24 of 24 students mastered F.LE.A.1 [8]."),                  # the all-bands sum
+    ("class summary", "S.ID.B.6 [2] has 5 of 23 students mastered."),
+    ("class summary", "A.REI.B.3 [3] has 5 of 24 students mastered."),                  # 5 is the near count
+    ("class summary", "A.REI.B.3 [3] has 18 of 24 students not yet at mastery."),
+    ("class summary", "A.REI.B.3 [3] has 18 of 24 students mastered, and the next best is A.CED.A.1 [6] with 18 of 24."),
+    ("class reteach", "On this question, 8 of 24 students were fully right [5]."),      # 8 is the partial count
+    ("student progress", "F.LE.A.4 [5] rose from 43.8% on 2026-11-13 to 25.0% on 2027-01-29."),
+    ("student progress", "F.LE.A.4 [5] rose from 25.0% in 2026-27 MP1 to 43.8% in 2026-27 MP2 (2027-02-12)."),
+    ("student progress", "6.1.12.HISTORYUP.11.A [7] went from 50.0% in Current back to 37.5%."),
+]
+F5_REVIEW_GOOD = [
+    ("class summary", "S.ID.B.6 [2] has 18 of 23 students mastered, and 5 of 23 not yet."),
+    ("class summary", "A.REI.B.3 [3] has 5 of 24 students near mastery."),
+    ("class summary", "A.REI.B.3 [3] has 1 of 24 students not yet at mastery."),
+    ("class summary", "On A.REI.B.3 [3], 24 of 24 students were scored."),
+    ("class summary", "A.SSE.A.1 [7] has 95.8% of students mastered (23 of 24)."),
+    ("class reteach", "On this question, 8 of 24 students earned partial credit [5]."),
+    ("class reteach", "On this question, 24 of 24 students earned at least partial credit [5]."),
+    ("student progress", "F.LE.A.4 [5] rose from 25.0% on 2026-11-13 to 43.8% on 2027-01-29."),
+    ("student progress", ("Her scores improved on F.IF.C.7.B [2] and F.LE.A.4 [5], from 25.0% to 33.3% and from 25.0% "
+                          "to 43.8% respectively.")),
+    ("student progress", "F.LE.A.4 [5] and F.IF.C.7.B [2] rose from 25.0% in 2026-27 MP1 to 43.8% and 33.3%."),
+]
+
+
+@pytest.mark.parametrize(("label", "draft"), F5_REVIEW_BAD)
+def test_f5_review_wrong_pair_or_path_falls_back(label, draft):
+    out = verify(label, draft)
+    assert not out["verify_reason"].startswith("passed"), out["verify_reason"]
+
+
+@pytest.mark.parametrize(("label", "draft"), F5_REVIEW_GOOD)
+def test_f5_review_true_pair_or_path_passes(label, draft):
+    out = verify(label, draft)
+    assert out["verify_reason"].startswith("passed"), out["verify_reason"]
+
+
+# Live find (class reteach, 2026-12-05; owner approved the fix): a clause or a "Its ..." sentence that names no code is
+# about the code named just before it, so its numbers and citations must belong to that standard
+CARRY_BAD = [
+    "Focus on reteaching A.REI.B.3 [4], and the class average score of 78.3% [2] shows the need.",
+    "Reteach A.REI.B.3 [4]; its class average score of 78.3% [2] shows the need.",
+    "Reteach A.REI.B.3 [4]. Its class average score is 78.3% [2].",
+    "Reteach A.REI.B.3 [4]. This standard has a class average score of 78.3%.",
+    "Reteach A.REI.B.3 [4]. The class average score is 78.3% [2].",              # rag review round 2: no opener word
+    "Reteach S.ID.B.6 [2]. The class average is 87.7% [4].",
+]
+CARRY_GOOD = [
+    "Reteach A.REI.B.3 [4]. Its class average score is 87.7% [4].",
+    "Reteach A.REI.B.3 [4]; the class has 24 students [1].",
+    "Reteach A.REI.B.3 [4], and 66.7% of students were fully right on Algebra 1 Quiz 2 (Unit 2), question 13 [5].",
+    "Reteach A.REI.B.3 [4]. The class also needs work on S.ID.B.6, with an average of 78.3% [2].",
+    "Reteach A.REI.B.3 [4]. The class average on S.ID.B.6 is 78.3% [2].",
+    "Reteach A.REI.B.3 [4]. The class average score is 87.7% [4].",
+    "A.REI.B.3 has an average of 87.7% [4]. It is higher than the next standard, which has 78.3% [2].",  # python review
+    ("A.REI.B.3 has an average of 87.7% [4]. It is hard to say why, but 78.3% of students were fully right on one "
+     "question [3]."),
+    "Reteach A.REI.B.3 [4]. Both are below mastery, at 87.7% [4] and 78.3% [2].",
+]
+
+
+@pytest.mark.parametrize("draft", CARRY_BAD)
+def test_codeless_clause_number_of_another_standard_falls_back(draft):
+    out = verify("class reteach", draft)
+    assert not out["verify_reason"].startswith("passed"), out["verify_reason"]
+
+
+@pytest.mark.parametrize("draft", CARRY_GOOD)
+def test_codeless_clause_true_text_passes(draft):
+    out = verify("class reteach", draft)
+    assert out["verify_reason"].startswith("passed"), out["verify_reason"]
