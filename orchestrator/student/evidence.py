@@ -14,7 +14,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from orchestrator.sanitize import defang
 from orchestrator.student.messages import class_label, student_label
-from orchestrator.student.models import Analytics, StudentRow, StudentRules
+from orchestrator.student.models import Analytics, PathPoint, StudentRow, StudentRules
 from student_tools.models import (
     MissedQuestions,
     QuestionStat,
@@ -239,7 +239,9 @@ def _trend_row(ref: int, student_id: int, t: StandardTrend, snapshots: Sequence[
         notes = [note, *notes]
     return StudentRow(ref=ref, kind="trend", cite_id=f"student:{student_id}/section:{t.section_id}/std:{t.code}",
                       title=standard_title(t.code, t.description), facts=facts, notes=notes, roles=roles,
-                      bands={pct(p.score): band(p.score, rules) for p in t.points}, change=word)
+                      bands={pct(p.score): band(p.score, rules) for p in t.points}, change=word,
+                      points=[PathPoint(name=p.snapshot.name, date=p.snapshot.date.isoformat(), score=pct(p.score))
+                              for p in t.points])
 
 
 def _question_roles(q: QuestionStat) -> dict[str, list[str]]:
@@ -360,13 +362,17 @@ def build_student_reteach(intent: str, student: StudentMatch, trend: StudentTren
     weakest = weakest_trends(trend, rules.reteach_standards)
     rows = [_student_subject(student, trend, current)]
     prefix = f"student:{student.id}"
-    # same layout as the class version, but the questions are the student's own answers
+    # the standards first ([2], [3], [4]), then each one's missed questions in the same order: with the questions in
+    # between, the model numbered the standards [2][3][4] anyway and cited question lines (C3 run 9, 4 refusals)
+    questions: list[tuple[StandardTrend, list[QuestionStat]]] = []
     for t in weakest:
         row = _trend_row(len(rows) + 1, student.id, t, snapshots, current, rules)
         items = missed.get((t.code, t.section_id), MissedQuestions(code=t.code, items=[], questions=0)).items
         if not items:
             row.notes.append("no question on it was missed by this student")
         rows.append(row)
+        questions.append((t, items))
+    for t, items in questions:
         rows += [_question_row(len(rows) + 1 + i, f"{prefix}/section:{t.section_id}", t.code, q,
                                student_question_facts(q), share=False) for i, q in enumerate(items)]
     notes = [*_common_notes(current, rules, weakest, 0, trend.truncated), NO_QUESTION_TEXT]

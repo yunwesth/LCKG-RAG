@@ -6,6 +6,7 @@ Numbers are checked per sentence too: a number must be in a row cited or named b
 subject row [1] or a note (review M3), so a right number taken from another standard's row is refused. Then
 claims.py checks five fixed misreadings (share, band word, band count, comparative, direction); a misreading
 replaces the model text with a code-written answer (owner decision (c)). Interpretation sentences are not checked.
+Counts of students written as words are checked as digits by the claim check (number_words.py, check copy only).
 """
 from __future__ import annotations
 
@@ -14,7 +15,7 @@ import unicodedata
 from typing import Any
 
 from orchestrator.state import State, Status
-from orchestrator.student import claims, messages
+from orchestrator.student import claims, messages, number_words
 from orchestrator.student import evidence as ev
 from orchestrator.student.models import Analytics, StudentRow
 from orchestrator.verify import _REF, _URL, MIN_PROSE, _cited
@@ -32,12 +33,17 @@ _MARKUP = re.compile(r"\]\(|!\[|<|>|//|\bdata:|\bjavascript:|\b[\w-]+\.(?:com|ne
                      re.IGNORECASE)
 _ARROW = re.compile(r"\s->\s")                                # copied from a trend line: allowed
 _PER_PERIOD = re.compile(r"\bthis (?:marking period|period|quarter|semester|term)\b", re.IGNORECASE)
-_SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
+# "U.S. History II" is not a sentence end; "the key is B." is (python review round 3)
+_SENTENCE_END = re.compile(r"(?<=[.!?])(?<![A-Z]\.[A-Z]\.)\s+")
 _LEADING_REFS = re.compile(r"^((?:\[\d+(?:\s*,\s*\d+)*\]\s*)+)")
 
 
+_QUOTES = str.maketrans({"\u2019": "'", "\u2018": "'"})     # "hasn’t" must read as "hasn't" (rag review round 2)
+
+
 def _norm(text: str) -> str:
-    return unicodedata.normalize("NFKC", text)  # full-width "７４" becomes "74", so it is checked like any number
+    # full-width "７４" becomes "74", so it is checked like any number
+    return unicodedata.normalize("NFKC", text).translate(_QUOTES)
 
 
 def code_tokens(text: str) -> set[str]:
@@ -163,7 +169,9 @@ def verify_student(state: State) -> dict[str, Any]:
     if problem:
         return _refuse(problem)
     by_ref = {r.ref: r for r in a.rows}
-    misread = claims.check(a.rows, [(_norm(s), _rows_for(a, s)) for s in _sentences(draft)], a.notes)
+    # "seven students" is checked as "7 students" by the claim check only; the text shown is not changed
+    misread = claims.check(a.rows, [(number_words.as_digits(_norm(s)), _rows_for(a, s)) for s in _sentences(draft)],
+                           a.notes)
     if misread:
         # owner decision (c), claim-wording-plan.md: the numbers are right but a meaning is wrong, so the model text is
         # dropped and one code-written sentence goes on top of the notes and the table; no refusal on screen

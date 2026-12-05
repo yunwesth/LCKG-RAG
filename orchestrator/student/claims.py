@@ -5,14 +5,19 @@ evidence.py records next to each fact. Five misreadings: a score read as a share
 score that is not its band, a band count that is not that band's count, a comparative in front of a copied percent,
 and a trend direction claim that contradicts the row.
 
+Direction claims (claim-check-gaps-plan.md): a negated claim ("did not drop", "has not improved") allows the other
+two changes; "unchanged" / "stayed the same" claims no change; a claim with a named snapshot ("since MP2",
+"between MP1 and MP2", "at MP2") is compared with that step, otherwise with the first -> latest change.
+
 Limits (kept narrow on purpose, so true sentences keep the model text): only fixed phrasings are recognised;
-interpretation sentences ("the class struggles most") are not checked; a direction claim is compared with the
-change from the first to the latest snapshot, not with one step ("dropped at MP2, then rose").
+interpretation sentences ("the class struggles most") are not checked.
 """
 from __future__ import annotations
 
 import re
 from collections.abc import Sequence
+from decimal import Decimal
+from typing import NamedTuple
 
 from orchestrator.student.models import StudentRow
 
@@ -38,18 +43,63 @@ _SHARE = [re.compile(p, _I) for p in (
 )]
 _BAND_AFTER = re.compile(_PCT + r"\s*(?:\(\s*[\"“']?|,?\s+(?:which\s+is|and\s+is\s+marked\s+as|is\s+marked\s+as|"
                          r"marked\s+as|in\s+the)\s+[\"“']?|\s+[—–-]\s+)(mastered|near|not yet)\b", _I)
+# the band word before the number, fixed forms only (gap 3a); pairing a number with the nearest band word would refuse
+# true lists such as "18 mastered, 0 near, 5 not yet, average 78.3%"
+_BAND = r"(mastered|near(?:\s+mastery)?|not\s+yet)(?![\w-])"     # "not yet mastered at 78.3%" is plain-English true
+_AVG_OF = r"(?:an?\s+(?:class\s+)?(?:average|score)(?:\s+score)?\s+of\s+)?"
+_BAND_BEFORE = [re.compile(p, _I) for p in (
+    r"\bin\s+the\s+" + _BAND + r"\s+(?:range|band|zone|level|category)\s*,?\s+(?:at|with)\s+" + _AVG_OF + _PCT,
+    r"\b(?:is|was|are|were|counts?\s+as)\s+(?:already\s+|still\s+|now\s+|clearly\s+|considered\s+)?" + _BAND
+    + r"\s*,?\s+(?:at|with)\s+" + _AVG_OF + _PCT,
+)]
+_COUNT_BEFORE = re.compile(r"(?<![\w.\-])\d+\s+(?:students?\s+)?(?:who\s+|that\s+)?$", _I)
+_BAND_PUTS = re.compile(_PCT + r"\s+(?:puts|places)\s+(?:it|her|him|them|the\s+class|" + CODE.pattern + r")\s+in\s+the\s+"
+                        + _BAND, _I)
 _BAND_COUNT = re.compile(r"(?<![\d.%])(?<!of\s)\b(\d+)\s+(?:students?\s+)?(?:are\s+|were\s+|is\s+|have\s+|has\s+)?"
-                         r"(?:still\s+)?(?:in\s+the\s+)?(mastered|near|not yet)\b", _I)
+                         r"(?:still\s+)?(?:in\s+the\s+)?(mastered|near|not yet)(?![\w-])", _I)
 _COMPARATIVE = re.compile(r"\b(above|below|over|under|more than|less than|higher than|lower than|at least|at most|"
                           r"close to|about|nearly|almost|around|roughly|approximately)\s+" + _PCT, _I)
 # direction CLAIMS only: past or perfect verbs, "up/down N points", "a drop"; not advice ("needs to improve") or
 # bare nouns ("need improvement"), which say nothing about the trend
-_UP = (r"improved|increased|rose|risen|grew|grown|climbed|jumped|gained|went\s+up|up\s+\d+(?:\.\d+)?\s+points|"
+_UP = (r"improved|increased|rose|risen|grew|grown|climbed|jumped|gained|went\s+up|gone\s+up|up\s+\d+(?:\.\d+)?\s+points|"
+       r"improving|rising|increasing|growing|climbing|trend(?:ing|ed|s)?\s+up(?:ward)?|an?\s+upward\s+trend|"
        r"an?\s+(?:\w+\s+)?(?:increase|improvement|gain|rise)(?!\s+than)|(?:shown|showed|made)\s+(?:recent\s+|some\s+|strong\s+)?"
        r"(?:gains|improvement)")
-_DOWN = (r"dropped|declined|decreased|fell|fallen|slipped|dipped|went\s+down|down\s+\d+(?:\.\d+)?\s+points|"
+_DOWN = (r"dropped|declined|decreased|fell|fallen|slipped|dipped|went\s+down|gone\s+down|down\s+\d+(?:\.\d+)?\s+points|"
+         r"declining|dropping|falling|decreasing|slipping|(?:got|gotten|getting)\s+worse|worsened|worsening|regressed|"
+         r"plummeted|trend(?:ing|ed|s)?\s+down(?:ward)?|an?\s+downward\s+trend|"
          r"an?\s+(?:\w+\s+)?(?:drop|decline|decrease|dip|fall)(?!\s+than)")
-_DIRECTION = re.compile(rf"\b(?:(?P<up>{_UP})|(?P<down>{_DOWN}))\b", _I)
+# "no change" claims; "is the same" is left out ("is the same standard")
+_SAME = (r"unchanged|(?:stayed|stays|stay|remained|remains|remain|held|holds|hold)\s+(?:the\s+same|unchanged|flat)|"
+         r"(?:was|were|is|are|has\s+been|have\s+been)\s+(?:unchanged|flat)|"
+         r"(?:did|does|do|has|have|had)(?:\s+not|n't)\s+change[ds]?|no\s+change")
+# "stable" / "steady" is looser: a change of up to STABLE_POINTS points still counts as stable (A.APR.B.3 54.5% -> 53.6%)
+_STABLE = (r"(?:stayed|stays|stay|remained|remains|remain|held|holds|hold|was|were|is|are|has\s+been|have\s+been)\s+"
+           r"(?:stable|steady)")
+STABLE_POINTS = Decimal("2.0")
+# "no improvement", "not a drop": a negated noun claims the opposite or no change (python review H1)
+_NO_UP = r"(?:no|not\s+(?:an?|any)|without(?:\s+(?:an?|any))?)\s+(?:\w+\s+)?(?:improvements?|gains?|increases?|rises?)"
+_NO_DOWN = r"(?:no|not\s+(?:an?|any)|without(?:\s+(?:an?|any))?)\s+(?:\w+\s+)?(?:drops?|declines?|decreases?|dips?|falls?)"
+# base verbs say something about the trend only after a factual negation ("did not drop"); "needs to improve" and
+# "should not fall behind" are advice
+_BASE_UP = r"improve|increase|rise|grow|climb|go\s+up|gain"
+_BASE_DOWN = r"drop|decline|decrease|fall|slip|dip|go\s+down"
+_DIRECTION = re.compile(rf"\b(?:(?P<same>{_SAME})|(?P<stable>{_STABLE})|(?P<no_up>{_NO_UP})|(?P<no_down>{_NO_DOWN})|(?P<up>{_UP})|"
+                        rf"(?P<down>{_DOWN})|(?P<base_up>{_BASE_UP})|(?P<base_down>{_BASE_DOWN}))\b", _I)
+# the negation must sit right before the verb, with a fixed auxiliary: "has not improved", "didn't drop", "never rose";
+# not "is not strong and improved" (python review C4) and not "has not only improved"
+_NEGATION = re.compile(r"(?:\b(?:did|has|have|had|is|was|were|are)(?:\s+not|n't)|\bfailed\s+to|\bnever|"
+                       r"\bno\s+longer)\s+(?:really\s+|yet\s+|actually\s+|been\s+)?$", _I)
+_ALL = frozenset({"up", "down", "no change"})
+# a claim whose subject is "it" / "her score" refers to the last code named before it in the sentence (round 2)
+_PRONOUN = re.compile(r"\b(?:it|its\s+score|her\s+score|his\s+score|the\s+score|this\s+score)\s+"
+                      r"(?:has\s+|have\s+|had\s+|is\s+|was\s+)?(?:also\s+|then\s+)?$", _I)
+# "has not changed since the second marking period": an unreadable time phrase after a "no change" claim
+_TIME_AFTER = re.compile(r"\s+(?:since|after|in|during|from)\s", _I)
+# code-written note text such as "nothing new assessed ... since 2027-01-29" is not a time anchor for a claim
+_NOTE_SPAN = re.compile(r"\b(?:nothing|no)\s+new\b[^.;,]*?\bsince\s+\d{4}-\d{2}-\d{2}", _I)    # never past a comma
+# what may stand between a claim and its anchor: at most three plain words or "to/from/at N%", no comma (review C3)
+_GAP = re.compile(r"(?:\s+(?:(?:to|from|at)\s+\d+(?:\.\d+)?%|(?!(?:with|without|no)\b)[A-Za-z]+)){0,3}\s+$", _I)
 _CLAUSE = re.compile(r"\s+(?:but|while|whereas)\s+|,\s+and\s+|;", _I)   # "A [3] and B [7] rose" stays one clause
 _UNLIKE = re.compile(r"\bunlike\s+" + CODE.pattern, _I)    # "Unlike F.BF.B.3, A.REI.A.2 improved": not about F.BF.B.3
 _THRESHOLD = re.compile(r"\d+(?:\.\d+)?%")
@@ -85,10 +135,16 @@ def _share(sentence: str, rows: Sequence[StudentRow], all_rows: Sequence[Student
 
 
 def _band_word(sentence: str, all_rows: Sequence[StudentRow]) -> str | None:
-    for m in _BAND_AFTER.finditer(sentence):
-        bands = {r.bands[m.group(1)] for r in all_rows if m.group(1) in r.bands}   # a band depends on the number only
-        if bands and m.group(2).lower() not in bands:
-            return f"band word does not match the score: {m.group(1)} {m.group(2)} (band {', '.join(sorted(bands))})"
+    pairs = [(m.group(1), m.group(2)) for m in _BAND_AFTER.finditer(sentence)]
+    pairs += [(m.group(1), m.group(2)) for m in _BAND_PUTS.finditer(sentence)]
+    # "5 are not yet, with an average of 78.3%": the band word belongs to a count, not to the score (rag round 2)
+    pairs += [(m.group(2), m.group(1)) for pattern in _BAND_BEFORE for m in pattern.finditer(sentence)
+              if not _COUNT_BEFORE.search(sentence, 0, m.start())]
+    for number, word in pairs:
+        bands = {r.bands[number] for r in all_rows if number in r.bands}   # a band depends on the number only
+        said = "not yet" if word.lower().startswith("not") else word.lower().split()[0]   # "near mastery" = near
+        if bands and said not in bands:
+            return f"band word does not match the score: {number} {word} (band {', '.join(sorted(bands))})"
     return None
 
 
@@ -111,39 +167,219 @@ def _comparative(sentence: str, thresholds: set[str]) -> str | None:
     return None
 
 
-def _mismatch(code: str, kind: str, text: str, trends: dict[str, list[StudentRow]]) -> str | None:
-    changes = {r.change for r in trends.get(code, [])}
-    if changes and kind not in changes:
-        return f"direction does not match the trend: {code} {text} (recorded {', '.join(sorted(changes))})"
+class Anchor(NamedTuple):
+    kind: str                      # "since", "at" or "pair"
+    names: tuple[str, ...]         # snapshot names from the data
+
+
+class Claim(NamedTuple):
+    pos: int
+    allowed: frozenset[str]        # the recorded changes that make the claim true
+    text: str                      # as written, negation included
+    anchor: Anchor | None          # the step the claim names; None = first -> latest
+    pronoun: bool = False          # subject is "it" / "her score": about the last code named before it
+    slack: Decimal = Decimal(0)    # "stable": a change this small still counts as no change
+
+
+class Anchors(NamedTuple):
+    patterns: list[tuple[str, re.Pattern[str]]]
+    names: dict[str, str]          # alias as written (lower case) -> snapshot name
+
+
+def _anchor_patterns(all_rows: Sequence[StudentRow]) -> Anchors:
+    """Snapshot names as a sentence may write them: the full name ("2026-27 MP2"), its last word when that has a
+    digit and belongs to one snapshot only ("MP2"), or its date ("2027-01-29"). Names come from the data."""
+    names: dict[str, str] = {}
+    short: dict[str, set[str]] = {}
+    for r in all_rows:
+        for p in r.points:
+            names[p.name.lower()] = p.name
+            names[p.date] = p.name
+            last = p.name.split()[-1]
+            if any(c.isdigit() for c in last):
+                short.setdefault(last.lower(), set()).add(p.name)
+    names.update({k: next(iter(v)) for k, v in short.items() if len(v) == 1 and k not in names})
+    if not names:
+        return Anchors([], {})
+    snap = "(" + "|".join(re.escape(n).replace("\\ ", r"\s+") for n in sorted(names, key=len, reverse=True)) + r")(?![\w-])"
+    the, pct = r"(?:the\s+)?", r"\d+(?:\.\d+)?%"
+    return Anchors([
+        ("pair", re.compile(rf"\bfrom\s+{pct}\s+(?:at|in|by)\s+{the}{snap}\s+to\s+{pct}\s+(?:at|in|by)\s+{the}{snap}", _I)),
+        ("pair", re.compile(rf"\b(?:between|from)\s+{the}{snap}\s+(?:and|to)\s+{the}{snap}", _I)),
+        ("since", re.compile(rf"\b(?:since|after|from)\s+{the}{snap}", _I)),
+        ("at", re.compile(rf"\b(?:at|by|in|during)\s+{the}{snap}", _I)),
+    ], names)
+
+
+def _anchors(clause: str, anchors: Anchors) -> list[tuple[int, Anchor]]:
+    found: list[tuple[int, int, Anchor]] = []
+    for kind, pattern in anchors.patterns:
+        for m in pattern.finditer(clause):
+            if any(s < m.end() and m.start() < e for s, e, _ in found):     # "from MP1 to MP2" is one pair
+                continue
+            found.append((m.start(), m.end(), Anchor(kind, tuple(anchors.names[" ".join(g.lower().split())] for g in m.groups()))))
+    return sorted(((s, a) for s, _, a in found), key=lambda x: x[0])
+
+
+def _diff(row: StudentRow, a: int, b: int) -> Decimal:
+    return Decimal(row.points[b].score.rstrip("%")) - Decimal(row.points[a].score.rstrip("%"))
+
+
+def _change(row: StudentRow, a: int, b: int) -> str:
+    diff = _diff(row, a, b)
+    return "up" if diff > 0 else "down" if diff < 0 else "no change"
+
+
+def _step_points(row: StudentRow, anchor: Anchor | None) -> tuple[int, int] | None:
+    """The (from, to) snapshot positions of the step a claim names; the whole range when it cannot be read."""
+    names = [p.name for p in row.points]
+    if len(names) < 2:
+        return None
+    whole = (0, len(names) - 1)
+    if anchor is None or any(n not in names for n in anchor.names):
+        return whole
+    idx = [names.index(n) for n in anchor.names]
+    a, b = {"since": (idx[0], len(names) - 1), "at": (idx[0] - 1, idx[0]), "pair": (min(idx), max(idx))}[anchor.kind]
+    if a < 0 or a >= b or (anchor.kind == "at" and b == len(names) - 1):
+        return whole
+    return a, b
+
+
+def _step_change(row: StudentRow, anchor: Anchor | None) -> str | None:
+    """The recorded change for the step a claim names. A step that cannot be read (a snapshot the row lacks, the first
+    snapshot with "at", the latest with "since" or "at", a pair naming one snapshot twice) means the whole change:
+    the check is never skipped (python review C2)."""
+    ab = _step_points(row, anchor)
+    return _change(row, *ab) if ab else row.change
+
+
+def _mismatch(code: str, claim: Claim, trends: dict[str, list[StudentRow]]) -> str | None:
+    rows = trends.get(code, [])
+    if claim.slack:                                    # "stable": small moves count as no change
+        rows = [r for r in rows if not ((ab := _step_points(r, claim.anchor))
+                                        and abs(_diff(r, *ab)) <= claim.slack)]
+    changes = {c for r in rows if (c := _step_change(r, claim.anchor)) is not None}
+    if changes and not changes & claim.allowed:
+        a = claim.anchor
+        step = f" ({a.kind} {' -> '.join(a.names)})" if a else ""
+        return f"direction does not match the trend: {code} {claim.text}{step} (recorded {', '.join(sorted(changes))})"
     return None
 
 
-def _direction(sentence: str, trends: dict[str, list[StudentRow]], titles: Sequence[str]) -> str | None:
+def _claims(clause: str, anchors: Anchors) -> list[Claim]:
+    """Direction claims in one clause. An anchor counts only right after its claim ("dropped since 2026-27 MP2",
+    "rose from 37.5% at MP1 to 36.4% at MP2"); anything further away describes something else."""
+    marks = _anchors(clause, anchors) if anchors.patterns else []
+    out: list[Claim] = []
+    for m in _DIRECTION.finditer(clause):
+        kind = m.lastgroup or ""
+        neg = _NEGATION.search(clause, 0, m.start())
+        if kind.startswith("base_") and not neg:
+            continue                                  # "needs to improve": advice, not a claim
+        allowed = {"same": frozenset({"no change"}), "stable": frozenset({"no change"}), "no_up": _ALL - {"up"}, "no_down": _ALL - {"down"}}.get(
+            kind, frozenset({"up"} if kind.endswith("up") else {"down"}))
+        if neg:                                       # "has not improved", "did not stay the same"
+            allowed = _ALL - allowed
+        anchor = next((a for s, a in marks if s >= m.end() and _GAP.fullmatch(clause[m.end():s] or " ")), None)
+        if anchor is None and kind == "same" and _TIME_AFTER.match(clause, m.end()):
+            continue      # "unchanged since the second marking period": a step we cannot read; "no change" hides nothing
+        start = neg.start() if neg else m.start()
+        slack = STABLE_POINTS if kind == "stable" and not neg else Decimal(0)
+        out.append(Claim(m.start(), allowed, clause[start:m.end()], anchor, bool(_PRONOUN.search(clause, 0, start)),
+                         slack))
+    return out
+
+
+def _direction(sentence: str, trends: dict[str, list[StudentRow]], removed: Sequence[str],
+               anchors: Anchors) -> str | None:
     """Per clause: a direction claim must match every code named since the previous claim ("F.BF.B.3 has dropped");
     a claim with no code before it applies to the next code ("improved on 6.1.12.GEOGI.12.A")."""
-    for title in titles:       # a copied description ("...increasing or decreasing") is not a claim
-        sentence = sentence.replace(title, " ")
-    sentence = _UNLIKE.sub(" ", sentence)
+    for text in removed:       # copied descriptions and notes ("...increasing or decreasing") are not claims
+        sentence = sentence.replace(text, " ")
+    sentence = _UNLIKE.sub(" ", _NOTE_SPAN.sub(" ", sentence))
+    last_code: str | None = None
     for clause in _CLAUSE.split(sentence):
-        events = sorted([(m.start(), "code", m.group(0)) for m in CODE.finditer(clause)]
-                        + [(m.start(), "up" if m.group("up") else "down", m.group(0))
-                           for m in _DIRECTION.finditer(clause)])
+        events: list[tuple[int, str | Claim]] = [(m.start(), m.group(0)) for m in CODE.finditer(clause)]
+        events += [(c.pos, c) for c in _claims(clause, anchors)]
         pending: list[str] = []
-        waiting: tuple[str, str] | None = None
-        for _, kind, text in events:
-            if kind == "code":
+        waiting: Claim | None = None
+        for _, item in sorted(events, key=lambda e: e[0]):
+            if isinstance(item, str):
+                last_code = item
                 if waiting:
-                    if problem := _mismatch(text, *waiting, trends):
+                    if problem := _mismatch(item, waiting, trends):
                         return problem
                     waiting = None
                 else:
-                    pending.append(text)
+                    pending.append(item)
                 continue
             for code in pending:
-                if problem := _mismatch(code, kind, text, trends):
+                if problem := _mismatch(code, item, trends):
                     return problem
-            waiting = None if pending else (kind, text)
+            waiting = None if pending else item
             pending = []
+        # "her score improved on A.REI.A.2" is about the code after it; only a claim that is still waiting at the end
+        # of its clause and whose subject is "it" / "her score" refers back to the code named before it
+        if waiting and waiting.pronoun and last_code and (problem := _mismatch(last_code, waiting, trends)):
+            return problem
+    return None
+
+
+_REFS = re.compile(r"\[(\d+(?:\s*,\s*\d+)*)\]")
+_ROW_NUMBER = re.compile(r"(?<![\w.])(\d+(?:\.\d+)?%)|(?<![\w.])(\d+(?:\.\d+)?)\s+points\b", _I)
+
+
+def _standard_of(row: StudentRow) -> set[str]:
+    """The standard a row is about: its own code, or the code a question row is tagged with."""
+    tags = {f.split(" ", 1)[1].strip() for f in row.facts if f.startswith("tagged ")}
+    return tags or _code_of(row)
+
+
+_ENDS_IN_CODE = re.compile(CODE.pattern + r"(?:\s*\([^)]*\))?[\s,]*$")
+
+
+def _value_clauses(sentence: str) -> list[str]:
+    """Clauses for the attribution check: a list of codes with no number of its own joins the next part, so a list
+    ("F.IF.B.4, A.CED.A.1, and F.LE.A.1 show 89.6%, 91.1% and 93.8%") keeps its codes with its numbers."""
+    out: list[str] = []
+    carry = ""
+    for part in _CLAUSE.split(sentence):
+        carry = f"{carry} {part}" if carry else part
+        # "F.IF.B.4, A.CED.A.1" (a list that ends in a code) waits for its numbers; "F.BF.B.3 is the weakest" does not
+        if _ROW_NUMBER.search(carry) or _REFS.search(carry) or not _ENDS_IN_CODE.search(carry):
+            out.append(carry)
+            carry = ""
+    return [*out, carry] if carry else out
+
+
+def _attribution(sentence: str, all_rows: Sequence[StudentRow], thresholds: set[str],
+                 removed: Sequence[str]) -> str | None:
+    """A score, share or change in points must belong to a standard the clause names, and a cited question row must
+    be tagged with one (rag review round 2,
+    HIGH 1: "F.BF.B.3 has a latest score of 33.3% [2]" took F.IF.C.7.B's number)."""
+    for text in removed:                       # copied descriptions may hold digits
+        sentence = sentence.replace(text, " ")
+    by_ref = {r.ref: r for r in all_rows}
+    for clause in _value_clauses(sentence):
+        codes = [(m.start(), m.group(0)) for m in CODE.finditer(clause)]
+        if not codes:
+            continue
+        named = {c for _, c in codes}
+        for m in _REFS.finditer(clause):
+            for n in (int(x) for x in m.group(1).split(",")):
+                row = by_ref.get(n)
+                if row is not None and row.kind == "question" and not _standard_of(row) & named:
+                    return f"question of another standard: [{n}] is tagged {', '.join(sorted(_standard_of(row)))}"
+        for m in _ROW_NUMBER.finditer(clause):
+            number = m.group(1) or m.group(2)
+            if number in thresholds:
+                continue
+            # any standard the clause names: pairing each number with the nearest code wrongly refused true lists
+            # ("..., respectively"), ranges ("from 87.7% to 93.8%") and asides ("A.REI.3, the earlier code of
+            # A.REI.B.3, has 70.8%"); a number swapped between two standards of one clause is not caught
+            rows = [r for r in all_rows if named & _standard_of(r)]
+            if rows and not any(number in r.roles or number in r.bands for r in rows):
+                return f"number of another standard: {number} next to {', '.join(sorted(named))}"
     return None
 
 
@@ -158,10 +394,12 @@ def check(all_rows: Sequence[StudentRow], sentences: Sequence[tuple[str, Sequenc
             for code in _code_of(r):
                 trends.setdefault(code, []).append(r)
     titles = sorted({r.title.split(" — ", 1)[1] for r in all_rows if " — " in r.title}, key=len, reverse=True)
+    removed = [*titles, *sorted({n for r in all_rows for n in r.notes}, key=len, reverse=True)]
+    anchors = _anchor_patterns(all_rows)
     for sentence, rows in sentences:
-        problem = (_share(sentence, rows, all_rows, thresholds) or _band_word(sentence, all_rows)
+        problem = (_attribution(sentence, all_rows, thresholds, removed) or _share(sentence, rows, all_rows, thresholds) or _band_word(sentence, all_rows)
                    or _band_count(sentence, rows, all_rows) or _comparative(sentence, thresholds)
-                   or _direction(sentence, trends, titles))
+                   or _direction(sentence, trends, removed, anchors))
         if problem:
             return problem
     return None

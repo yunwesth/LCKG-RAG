@@ -27,6 +27,10 @@ Phase 0 done. Phase 1 (foundation) is complete except Ollama. Neo4j (`lcrag-neo4
 
 ## Log (newest first)
 
+### 2026-12-04: Claim-check gaps fixed, C3 run 10 PASS (uncommitted)
+- Built `claim-check-gaps-plan.md` (all four gaps; result section added there): negation, no-change/stable claims, step anchors right after the verb, band word before the number, student counts as words (`orchestrator/student/number_words.py`, claim check only), progressive verbs, pronoun subjects, curly apostrophes. `StudentRow.points` (`PathPoint`) carries every snapshot of a trend row. Student reteach evidence lists standards first, then questions.
+- Owner then asked for the wrong-standard check (`_attribution`: a number or cited question must belong to a standard the clause names) and a third review round; round-3 python regressions fixed with tests. Three review rounds (`ecc:python-reviewer`, `ecc:rag-pipeline-reviewer`); 678 tests pass, ruff clean on code dirs. C3 run 9 35/1/4 FAIL (citation slips in reteach), run 10 36/2/2 PASS. Known limits listed in the plan doc ("shows declines" style wording is the main one).
+
 ### 2026-12-04: Plan for three gaps in the student claim check (docs only)
 - New `docs/studentAnalytics/claim-check-gaps-plan.md` (EN + KO): negation and base verbs ("did not drop" passes today), per-step trend changes with "since/at/between MPx" anchors, band word before a number, spelled-out 0-10 before count nouns (`number_words.py`). Tests first; all 40 C3 drafts must keep their result; rerun C3. Owner decides whether the step-change part goes before the demo.
 

@@ -15,6 +15,13 @@ class KgLink(BaseModel):
     title: str
 
 
+class PathPoint(BaseModel):
+    """One snapshot of a trend row, as shown: lets the claim check compare a sentence with one step (gap 2)."""
+    name: str                                 # snapshot name from the data, e.g. "2026-27 MP2"
+    date: str                                 # ISO date, e.g. "2027-01-29"
+    score: str                                # the rounded score as written, e.g. "36.4%"
+
+
 class StudentRow(BaseModel):
     ref: int                                  # the [n] the answer may cite; [1] = the class or the student
     kind: Literal["subject", "standard", "trend", "question"]
@@ -27,6 +34,7 @@ class StudentRow(BaseModel):
     roles: dict[str, list[str]] = Field(default_factory=dict)  # "78.3%" -> ["score"], "5" -> ["band_count:not yet"]
     bands: dict[str, str] = Field(default_factory=dict)        # a score -> its band, e.g. "78.3%" -> "near"
     change: str | None = None                                  # trend rows: "up", "down" or "no change"
+    points: list[PathPoint] = Field(default_factory=list)      # trend rows: every snapshot, in date order
 
 
 class Analytics(BaseModel):

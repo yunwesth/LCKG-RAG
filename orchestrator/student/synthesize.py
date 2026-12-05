@@ -23,6 +23,8 @@ How to answer:
 - A percent is a score unless its line says 'of students'. Never write 'X% of students' unless the evidence line says
   so. Never put above, below, about or nearly in front of a copied number.
 - Scores are cumulative since the first school day; never describe them as scores for one marking period.
+- When you describe one step of a trend rather than the whole change, name both snapshots right after the verb, for
+  example 'dropped between 2026-27 MP1 and 2026-27 MP2'.
 - When you discuss a line that has a note (such as "little evidence", "nothing new assessed" or "earlier code"),
   mention that note.
 - What a question asks is not in the data; never guess it. For what to reteach, use only the standard descriptions.

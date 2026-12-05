@@ -1,6 +1,7 @@
 # Plan: three gaps in the claim check (`orchestrator/student/claims.py`)
 
-Status: PROPOSAL, awaiting owner decisions (2026-12-04). Nothing built yet.
+Status: BUILT 2026-12-04 (uncommitted), all four gaps incl. gap 2 (owner: "fix the problems"). Two review rounds
+(python, rag) plus a third round; C3 run 10 PASS. See "Result" at the end of the English part.
 Related: `claim-wording-plan.md` (the claim check itself; failure answer = code-written sentence + table),
 C3 drafts in `scripts/poc_c3_drafts.txt` (40 runs).
 
@@ -110,11 +111,44 @@ Regression: all 40 C3 drafts must keep their current result.
 | `orchestrator/student/verify.py` | one call to `number_words` before the number checks |
 | `tests/test_student_claims.py` | new cases |
 
+## 7. Result (2026-12-04)
+
+- Built: negation with fixed auxiliaries ("did not drop", "hasn't improved", curly apostrophe read as straight), "no
+  improvement" / "no drop", "unchanged / stayed the same" (strict) and "stable / steady" (up to 2.0 points), step
+  anchors only right after the verb ("since 2026-27 MP2", "between MP1 and MP2", "from 37.5% at MP1 to 36.4% at
+  MP2"), an unreadable step uses the whole change (never skipped), the "nothing new ... since <date>" note is not an
+  anchor, progressive verbs ("is improving", "got worse", "trending up"), "it / her score" refers to the last code in
+  the sentence, band word before the number (also "near mastery with an average of"), counts of students as words
+  ("Seven students") checked by the claim check only (`number_words.py`). Prompt: "name both snapshots right after
+  the verb, for example 'dropped between 2026-27 MP1 and 2026-27 MP2'".
+- Student reteach evidence now lists the standards first ([2][3][4]) and their missed questions after: C3 run 9 had
+  4 refusals because the model numbered the standards [2][3][4] while questions sat in between.
+- Reviews: round 1 python + rag BLOCK (anchors far from the verb, unreadable step skipped the check, word counts
+  refused); round 2 rag APPROVE WITH CONDITIONS, python BLOCK for 2 small regressions; both regressions and the
+  likely-output gaps fixed; every probe is a test (649 tests pass).
+- C3: run 9 (first version) 35/1/4 FAIL (4 reteach citation slips); run 10 36/2/2 PASS (both fallbacks real
+  misreadings, 87.7% average read as "87.7% mastered"; refusals: an invented "10", one citation slip). Replay of all
+  saved drafts (runs 1-10) vs HEAD: outside old-numbering reteach drafts, the only change is a real misreading now
+  caught ("87.7% near mastery").
+- Attribution (owner, after rag round 2 HIGH 1): a percent or "N points" must belong to a standard named in its
+  clause, and a cited question row must be tagged with one (`_attribution`). Clause level, not nearest code: the
+  nearest-code rule refused true "respectively" lists, ranges and asides in the saved drafts. Replay of runs 1-10
+  (leaving out run 1-9 reteach drafts, old numbering): HEAD 231 passed / 15 fallback / 34 refused, now 227 / 21 /
+  32; every changed verdict was read and is a real misreading (e.g. "A.REI.B.3 has 78.3%", which is S.ID.B.6's).
+- Round 3: rag APPROVE WITH CONDITIONS; python BLOCK for two regressions ("key is B." no longer split as a
+  sentence; "her score improved on X" bound to the previous code), both fixed with tests. 678 tests pass.
+- Known limits (not built): direction words such as "shows declines", "declines by", "improves to", "growth",
+  "on the rise"; two numbers swapped between standards of one clause; a number of another ROLE of the same standard
+  ("A.REI.B.3 has an average of 66.7%", a question's success rate); band word next to a score in other forms
+  ("S.ID.B.6 is mastered (78.3%)"); parallel lists ("as did F.BF.B.3"); a pronoun in the NEXT sentence; share forms
+  ("87.7% mastery"); counts of standards or questions written as words. "stable/steady" allows up to 2.0 points
+  (`STABLE_POINTS`): "remained stable, down 2.1 points" now falls back (owner may change the number).
+
 ---
 
 # 계획: 설명 검사(`orchestrator/student/claims.py`)의 세 가지 구멍 — 한국어
 
-상태: 제안, 오너 결정 대기 (2026-12-04). 아직 아무것도 만들지 않았습니다.
+상태: 2026-12-04 구현 완료(커밋 전). 구멍 2 포함 4개 모두. 리뷰 2회(python, rag), C3 10차 통과. 결과는 영어 부분 끝 "Result" 참고.
 관련 문서: `claim-wording-plan.md` (설명 검사 자체; 실패 시 답 = 코드가 쓴 문장 + 표),
 C3 초안은 `scripts/poc_c3_drafts.txt` (40회).
 
