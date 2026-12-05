@@ -98,6 +98,9 @@ Background (older phase details): Phase 0 done (schema accepted; chat = `qwen3:1
 - KG prerequisites are `buildsTowards` (StandardsFrameworkItem) and `hasDependency` (LessonGrouping). MAT is out of scope.
 
 ### Session history (newest first)
+#### 2026-12-05 — Demo video recorded (ecc:ui-demo, no repo code changed)
+- `.env` + `.env.example` got `DEMO_WEBUI_EMAIL` / `DEMO_WEBUI_PASSWORD` (Open WebUI login for the recording only). The password has shell-special chars: sourcing `.env` cuts it, so the script reads `.env` literally.
+- Playwright script + video in the session scratchpad `demo/` (`demo.cjs`, `video/nvai-demo.webm`, 2:52, 1280x720, no subtitles): login, class summary + Details, reteach, student, 8.EE.C.8 Multi-State + "What is [2]?". Scratchpad is temporary: copy the video out if kept.
 #### 2026-12-05 ~15:30 — Class reteach misattribution fixed (A + B), C3 PASS (worktree, uncommitted)
 - Owner: "A 랑B 둘다 진행해줘". (A) `evidence._reteach_order` adds "standards to reteach, weakest first: S.ID.B.6 [2], A.REI.B.3 [4], A.REI.3 (earlier code) [8]" to the subject row of both reteach builders; (B) `student/synthesize.py` SYSTEM: [1] is the class or student, cite a standard only with its own line, follow the reteach line if present; prompt tail "put [1] after the class or student name". Tests first; 902 pass, ruff clean. python review APPROVE, rag conditional (applied).
 - C3 (Ollama) run 1: 37/2/1 PASS (class reteach fallbacks 5/10 -> 0/10); run 2 on final code 37/3/0 PASS. One fallback is a TRUE sentence refused by the old direction check ("remained stable since then" after "dropped between MP1 and MP2"): known limit. 51 gate not run (student prompt only). Live page :8765 now has a C3 section (reads worktree `experiments/live/c3.json`, written via `C3_LIVE_JSON`). Commit on the owner's word.
