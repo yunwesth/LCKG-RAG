@@ -6,7 +6,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-Kind = Literal["prerequisites", "followup", "clarify", "concept", "lesson", "lookup", "variant", "not_found", "unsupported", "chat"]
+Kind = Literal["prerequisites", "followup", "clarify", "concept", "lesson", "lookup", "variant", "not_found", "unsupported", "chat",
+               "section_summary", "student_progress", "reteach"]  # the last three: student data (C2)
 
 
 class EvalCase(BaseModel):

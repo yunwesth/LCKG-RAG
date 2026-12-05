@@ -96,7 +96,9 @@ def ask_again(pipe, state, text, first=Q1):
 
 
 def test_understand_schema_has_no_followup_value():
-    assert UNDERSTAND_SCHEMA["properties"]["intent"]["enum"] == ["prerequisites", "lookup", "chat", "unsupported"]
+    # follow-up actions are classified in followup.py, never by Understand (the student intents came later, C2)
+    assert UNDERSTAND_SCHEMA["properties"]["intent"]["enum"] == [
+        "prerequisites", "lookup", "section_summary", "student_progress", "reteach", "chat", "unsupported"]
 
 
 def test_explain_uses_the_stored_id_and_skips_understand():

@@ -9,7 +9,7 @@ from collections.abc import Callable
 
 from orchestrator.display import node_title
 from orchestrator.sanitize import defang
-from orchestrator.state import Intent, State
+from orchestrator.state import STUDENT_INTENTS, Intent, State
 
 START = "Reading your question…"
 CHECKING = "Checking that the answer is backed by the graph…"
@@ -61,6 +61,8 @@ def _after_understand(state: State) -> str | None:
     u = state.understanding
     if u is None or u.intent in (Intent.CHAT, Intent.UNSUPPORTED):
         return None
+    if u.intent in STUDENT_INTENTS:  # student data, not the knowledge graph
+        return "Looking up the class or student in the student data…"
     if u.code and _SAFE_CODE.match(u.code.strip()):
         return f"Looking up {u.code.strip()} in the knowledge graph…"
     if u.concept and _topic(u.concept):

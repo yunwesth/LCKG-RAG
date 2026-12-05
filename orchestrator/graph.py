@@ -20,6 +20,10 @@ from orchestrator.ports import KnowledgeTools
 from orchestrator.resolve import make_resolve
 from orchestrator.retrieve import make_retrieve
 from orchestrator.state import FollowupAction, Intent, State, Status
+from orchestrator.student.models import StudentRules
+from orchestrator.student.path import ENTRY as STUDENT_ENTRY
+from orchestrator.student.path import is_student_question, student_nodes, wire_student_edges
+from orchestrator.student.ports import KgLinker, StudentData
 from orchestrator.synthesize import make_synthesize
 from orchestrator.tracing import TracedChat, TracedTools, traced_node
 from orchestrator.turn_memory import recall, remember
@@ -46,11 +50,17 @@ def _is_small_talk(s: State) -> bool:
     return u is not None and u.intent is Intent.CHAT and not (u.code or u.concept)
 
 
-def build_graph(chat: ChatModel, tools: KnowledgeTools, tracer: Tracer | None = None):
+def build_graph(chat: ChatModel, tools: KnowledgeTools, tracer: Tracer | None = None, *,
+                student: StudentData | None = None, student_rules: StudentRules | None = None,
+                linker: KgLinker | None = None):
     tracer = tracer or NoopTracer()
     chat, tools = TracedChat(chat, tracer), TracedTools(tools, tracer)
+    # the student branch (orchestrator/student): without student data its first node replies "not connected"
+    students = student_nodes(chat, TracedTools(student, tracer) if student is not None else None,
+                             student_rules or StudentRules(), linker)
     g = StateGraph(State)
     for name, node in (
+        *students,
         ("understand", make_understand(chat)),
         ("resolve", make_resolve(tools)),
         ("retrieve", make_retrieve(tools)),
@@ -70,8 +80,11 @@ def build_graph(chat: ChatModel, tools: KnowledgeTools, tracer: Tracer | None = 
     g.add_conditional_edges("recall_evidence", lambda s: END if s.status else (
         "explain" if s.followup and s.followup.action is FollowupAction.EXPLAIN else "verify"))
     g.add_edge("explain", "verify")
-    # small talk skips the knowledge graph; the chat node ends the run with a reply and a guidance note
-    g.add_conditional_edges("understand", lambda s: "chat" if _is_small_talk(s) else "resolve")
+    # small talk skips the knowledge graph; the chat node ends the run with a reply and a guidance note;
+    # student questions take the student branch (its edges are wired in orchestrator/student/path.py)
+    g.add_conditional_edges("understand", lambda s: "chat" if _is_small_talk(s) else (
+        STUDENT_ENTRY if is_student_question(s) else "resolve"))
+    wire_student_edges(g, students)
     g.add_edge("chat", END)
     g.add_conditional_edges("resolve", lambda s: "retrieve" if s.target is not None else END)
     g.add_edge("retrieve", "synthesize")
@@ -86,13 +99,15 @@ class Pipeline:
     def __init__(self, chat: ChatModel, tools: KnowledgeTools, *, timeout_s: float | None = None,
                  closers: Sequence[Callable[[], object]] = (), checks: Sequence[Callable[[], bool]] = (),
                  tracer: Tracer | None = None, model_name: str | None = None,
-                 memory: TurnMemory | None = None, memory_settings: MemorySettings | None = None) -> None:
+                 memory: TurnMemory | None = None, memory_settings: MemorySettings | None = None,
+                 student: StudentData | None = None, student_rules: StudentRules | None = None,
+                 linker: KgLinker | None = None) -> None:
         self._model_name = model_name
         # follow-ups need both a store and its limits; without them the pipeline behaves as before
         self._memory = memory if memory is not None and memory_settings is not None else None
         self._memory_cfg = memory_settings
         self._tracer = tracer or NoopTracer()
-        self._graph = build_graph(chat, tools, self._tracer)
+        self._graph = build_graph(chat, tools, self._tracer, student=student, student_rules=student_rules, linker=linker)
         self._timeout_s = timeout_s
         self._closers, self._checks = list(closers), list(checks)
         self._pool = ThreadPoolExecutor(max_workers=8, thread_name_prefix="lcrag")
@@ -134,7 +149,8 @@ class Pipeline:
             logger.error("pipeline failed: %s", type(exc).__name__)
             return refused(messages.refused())
         # only a finished, verified answer is remembered (never a timeout or a refusal); a failure here is logged, not raised
-        if self._memory is not None and self._memory_cfg is not None:
+        # student answers are never stored: a later "What is [2]?" must not explain an old KG item (C2 design 5.4)
+        if self._memory is not None and self._memory_cfg is not None and not is_student_question(state):
             remember(self._memory, msgs, state, self._memory_cfg, state.recalled)
         return state
 

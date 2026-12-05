@@ -1,0 +1,2949 @@
+{
+ "source": "synthetic nv-live (nvsyn-postgres), recorded 2026-12-04 for POC C3",
+ "calls": [
+  {
+   "method": "snapshots",
+   "args": [],
+   "kwargs": {},
+   "result": [
+    {
+     "name": "2026-27 MP1",
+     "date": "2026-11-13"
+    },
+    {
+     "name": "2026-27 MP2",
+     "date": "2027-01-29"
+    },
+    {
+     "name": "Current",
+     "date": "2027-02-12"
+    }
+   ]
+  },
+  {
+   "method": "find_sections",
+   "args": [
+    "Algebra 1 (3)"
+   ],
+   "kwargs": {
+    "teacher": "Smith0010"
+   },
+   "result": [
+    {
+     "class_key": "gen:HS1-ALG1:3",
+     "name": "Algebra 1 (3)",
+     "teachers": [
+      "John0010 Smith0010"
+     ],
+     "data_section_id": 25
+    }
+   ]
+  },
+  {
+   "method": "find_students",
+   "args": [
+    "Jane0241 Doe0241"
+   ],
+   "kwargs": {
+    "cap": 5
+   },
+   "result": {
+    "outcome": "one",
+    "matches": [
+     {
+      "id": 241,
+      "first_name": "Jane0241",
+      "last_name": "Doe0241",
+      "grade_level": 11
+     }
+    ],
+    "total": 1
+   }
+  },
+  {
+   "method": "section_summary",
+   "args": [
+    25
+   ],
+   "kwargs": {
+    "snapshot": "Current"
+   },
+   "result": {
+    "standards": [
+     {
+      "code": "A.CED.A.1",
+      "description": "Create equations and inequalities in one variable and use them to solve problems",
+      "scores": [
+       "0.91667",
+       "1.00000",
+       "0.75000",
+       "1.00000",
+       "1.00000",
+       "0.83333",
+       "0.91667",
+       "0.91667",
+       "0.91667",
+       "1.00000",
+       "1.00000",
+       "0.91667",
+       "1.00000",
+       "1.00000",
+       "0.83333",
+       "0.83333",
+       "0.83333",
+       "0.75000",
+       "1.00000",
+       "0.75000",
+       "0.91667",
+       "0.91667",
+       "1.00000",
+       "0.87500"
+      ],
+      "questions": 12,
+      "last_assessed": "2026-12-25"
+     },
+     {
+      "code": "A.REI.3",
+      "description": "Solve linear equations and inequalities in one variable (earlier code)",
+      "scores": [
+       "0.94737",
+       "0.89474",
+       "1.00000",
+       "0.94737",
+       "0.94737",
+       "0.94737",
+       "0.94737",
+       "0.84211",
+       "0.78947",
+       "1.00000",
+       "0.68421",
+       "0.94737",
+       "0.94737",
+       "1.00000",
+       "0.73684",
+       "0.68421",
+       "0.68421",
+       "0.78947",
+       "0.88889",
+       "0.68421",
+       "1.00000",
+       "0.94737",
+       "0.94737",
+       "0.84211"
+      ],
+      "questions": 17,
+      "last_assessed": "2027-02-01"
+     },
+     {
+      "code": "A.REI.B.3",
+      "description": "Solve linear equations and inequalities in one variable",
+      "scores": [
+       "0.92308",
+       "1.00000",
+       "0.92308",
+       "0.92308",
+       "0.92308",
+       "0.84615",
+       "0.84615",
+       "0.76923",
+       "1.00000",
+       "0.92308",
+       "0.84615",
+       "0.92308",
+       "0.92308",
+       "1.00000",
+       "0.76923",
+       "1.00000",
+       "0.84615",
+       "0.84615",
+       "1.00000",
+       "0.76923",
+       "0.58333",
+       "0.76923",
+       "1.00000",
+       "0.69231"
+      ],
+      "questions": 11,
+      "last_assessed": "2026-12-25"
+     },
+     {
+      "code": "A.SSE.A.1",
+      "description": "Interpret expressions that represent a quantity in terms of its context",
+      "scores": [
+       "0.90909",
+       "0.95455",
+       "0.90909",
+       "0.95455",
+       "0.95455",
+       "1.00000",
+       "0.90909",
+       "0.95455",
+       "0.86364",
+       "0.95455",
+       "0.92857",
+       "0.90909",
+       "0.95455",
+       "1.00000",
+       "0.81818",
+       "0.95455",
+       "0.81818",
+       "1.00000",
+       "1.00000",
+       "0.68182",
+       "0.86364",
+       "0.90909",
+       "1.00000",
+       "1.00000"
+      ],
+      "questions": 20,
+      "last_assessed": "2027-01-12"
+     },
+     {
+      "code": "F.IF.B.4",
+      "description": "Interpret key features of graphs and tables of a function in context",
+      "scores": [
+       "0.90909",
+       "0.85714",
+       "0.90909",
+       "0.90909",
+       "1.00000",
+       "0.90909",
+       "0.81818",
+       "1.00000",
+       "1.00000",
+       "1.00000",
+       "0.72727",
+       "1.00000",
+       "1.00000",
+       "1.00000",
+       "0.81818",
+       "0.81818",
+       "0.90909",
+       "0.72727",
+       "0.90909",
+       "0.81818",
+       "1.00000",
+       "0.81818",
+       "1.00000",
+       "0.63636"
+      ],
+      "questions": 11,
+      "last_assessed": "2026-12-25"
+     },
+     {
+      "code": "F.LE.A.1",
+      "description": "Distinguish between situations modeled with linear and exponential functions",
+      "scores": [
+       "1.00000",
+       "0.87500",
+       "1.00000",
+       "1.00000",
+       "0.93750",
+       "1.00000",
+       "1.00000",
+       "0.87500",
+       "1.00000",
+       "1.00000",
+       "0.75000",
+       "1.00000",
+       "1.00000",
+       "0.87500",
+       "0.93750",
+       "0.87500",
+       "0.87500",
+       "0.93750",
+       "0.93750",
+       "0.87500",
+       "0.88889",
+       "0.93750",
+       "1.00000",
+       "0.93750"
+      ],
+      "questions": 14,
+      "last_assessed": "2027-01-12"
+     },
+     {
+      "code": "S.ID.B.6",
+      "description": "Represent data on two quantitative variables on a scatter plot and fit a function",
+      "scores": [
+       "1.00000",
+       "1.00000",
+       "1.00000",
+       "1.00000",
+       "1.00000",
+       "1.00000",
+       "1.00000",
+       "0.00000",
+       "0.00000",
+       "1.00000",
+       "1.00000",
+       "1.00000",
+       "1.00000",
+       "1.00000",
+       "1.00000",
+       "1.00000",
+       "0.00000",
+       "0.00000",
+       "1.00000",
+       "0.00000",
+       "1.00000",
+       "1.00000",
+       "1.00000"
+      ],
+      "questions": 1,
+      "last_assessed": "2026-11-02"
+     }
+    ],
+    "truncated": false
+   }
+  },
+  {
+   "method": "section_summary",
+   "args": [
+    25
+   ],
+   "kwargs": {
+    "snapshot": "Current"
+   },
+   "result": {
+    "standards": [
+     {
+      "code": "A.CED.A.1",
+      "description": "Create equations and inequalities in one variable and use them to solve problems",
+      "scores": [
+       "0.91667",
+       "1.00000",
+       "0.75000",
+       "1.00000",
+       "1.00000",
+       "0.83333",
+       "0.91667",
+       "0.91667",
+       "0.91667",
+       "1.00000",
+       "1.00000",
+       "0.91667",
+       "1.00000",
+       "1.00000",
+       "0.83333",
+       "0.83333",
+       "0.83333",
+       "0.75000",
+       "1.00000",
+       "0.75000",
+       "0.91667",
+       "0.91667",
+       "1.00000",
+       "0.87500"
+      ],
+      "questions": 12,
+      "last_assessed": "2026-12-25"
+     },
+     {
+      "code": "A.REI.3",
+      "description": "Solve linear equations and inequalities in one variable (earlier code)",
+      "scores": [
+       "0.94737",
+       "0.89474",
+       "1.00000",
+       "0.94737",
+       "0.94737",
+       "0.94737",
+       "0.94737",
+       "0.84211",
+       "0.78947",
+       "1.00000",
+       "0.68421",
+       "0.94737",
+       "0.94737",
+       "1.00000",
+       "0.73684",
+       "0.68421",
+       "0.68421",
+       "0.78947",
+       "0.88889",
+       "0.68421",
+       "1.00000",
+       "0.94737",
+       "0.94737",
+       "0.84211"
+      ],
+      "questions": 17,
+      "last_assessed": "2027-02-01"
+     },
+     {
+      "code": "A.REI.B.3",
+      "description": "Solve linear equations and inequalities in one variable",
+      "scores": [
+       "0.92308",
+       "1.00000",
+       "0.92308",
+       "0.92308",
+       "0.92308",
+       "0.84615",
+       "0.84615",
+       "0.76923",
+       "1.00000",
+       "0.92308",
+       "0.84615",
+       "0.92308",
+       "0.92308",
+       "1.00000",
+       "0.76923",
+       "1.00000",
+       "0.84615",
+       "0.84615",
+       "1.00000",
+       "0.76923",
+       "0.58333",
+       "0.76923",
+       "1.00000",
+       "0.69231"
+      ],
+      "questions": 11,
+      "last_assessed": "2026-12-25"
+     },
+     {
+      "code": "A.SSE.A.1",
+      "description": "Interpret expressions that represent a quantity in terms of its context",
+      "scores": [
+       "0.90909",
+       "0.95455",
+       "0.90909",
+       "0.95455",
+       "0.95455",
+       "1.00000",
+       "0.90909",
+       "0.95455",
+       "0.86364",
+       "0.95455",
+       "0.92857",
+       "0.90909",
+       "0.95455",
+       "1.00000",
+       "0.81818",
+       "0.95455",
+       "0.81818",
+       "1.00000",
+       "1.00000",
+       "0.68182",
+       "0.86364",
+       "0.90909",
+       "1.00000",
+       "1.00000"
+      ],
+      "questions": 20,
+      "last_assessed": "2027-01-12"
+     },
+     {
+      "code": "F.IF.B.4",
+      "description": "Interpret key features of graphs and tables of a function in context",
+      "scores": [
+       "0.90909",
+       "0.85714",
+       "0.90909",
+       "0.90909",
+       "1.00000",
+       "0.90909",
+       "0.81818",
+       "1.00000",
+       "1.00000",
+       "1.00000",
+       "0.72727",
+       "1.00000",
+       "1.00000",
+       "1.00000",
+       "0.81818",
+       "0.81818",
+       "0.90909",
+       "0.72727",
+       "0.90909",
+       "0.81818",
+       "1.00000",
+       "0.81818",
+       "1.00000",
+       "0.63636"
+      ],
+      "questions": 11,
+      "last_assessed": "2026-12-25"
+     },
+     {
+      "code": "F.LE.A.1",
+      "description": "Distinguish between situations modeled with linear and exponential functions",
+      "scores": [
+       "1.00000",
+       "0.87500",
+       "1.00000",
+       "1.00000",
+       "0.93750",
+       "1.00000",
+       "1.00000",
+       "0.87500",
+       "1.00000",
+       "1.00000",
+       "0.75000",
+       "1.00000",
+       "1.00000",
+       "0.87500",
+       "0.93750",
+       "0.87500",
+       "0.87500",
+       "0.93750",
+       "0.93750",
+       "0.87500",
+       "0.88889",
+       "0.93750",
+       "1.00000",
+       "0.93750"
+      ],
+      "questions": 14,
+      "last_assessed": "2027-01-12"
+     },
+     {
+      "code": "S.ID.B.6",
+      "description": "Represent data on two quantitative variables on a scatter plot and fit a function",
+      "scores": [
+       "1.00000",
+       "1.00000",
+       "1.00000",
+       "1.00000",
+       "1.00000",
+       "1.00000",
+       "1.00000",
+       "0.00000",
+       "0.00000",
+       "1.00000",
+       "1.00000",
+       "1.00000",
+       "1.00000",
+       "1.00000",
+       "1.00000",
+       "1.00000",
+       "0.00000",
+       "0.00000",
+       "1.00000",
+       "0.00000",
+       "1.00000",
+       "1.00000",
+       "1.00000"
+      ],
+      "questions": 1,
+      "last_assessed": "2026-11-02"
+     }
+    ],
+    "truncated": false
+   }
+  },
+  {
+   "method": "missed_questions",
+   "args": [
+    25,
+    "S.ID.B.6"
+   ],
+   "kwargs": {
+    "snapshot": "Current",
+    "limit": 3
+   },
+   "result": {
+    "code": "S.ID.B.6",
+    "items": [
+     {
+      "assessment": "Algebra 1 Test 3 (Unit 3)",
+      "assessment_date": "2026-11-02",
+      "question": 1,
+      "key": "C",
+      "students": 23,
+      "full": 18,
+      "partial": 0,
+      "wrong": 5,
+      "no_response": 0,
+      "top_wrong": "D"
+     }
+    ],
+    "questions": 1,
+    "truncated": false
+   }
+  },
+  {
+   "method": "missed_questions",
+   "args": [
+    25,
+    "A.REI.B.3"
+   ],
+   "kwargs": {
+    "snapshot": "Current",
+    "limit": 3
+   },
+   "result": {
+    "code": "A.REI.B.3",
+    "items": [
+     {
+      "assessment": "Algebra 1 Quiz 2 (Unit 2)",
+      "assessment_date": "2026-10-14",
+      "question": 13,
+      "key": "Full credit",
+      "students": 24,
+      "full": 16,
+      "partial": 8,
+      "wrong": 0,
+      "no_response": 0,
+      "top_wrong": null
+     },
+     {
+      "assessment": "Algebra 1 Quiz 2 (Unit 2)",
+      "assessment_date": "2026-10-14",
+      "question": 8,
+      "key": "C",
+      "students": 24,
+      "full": 19,
+      "partial": 0,
+      "wrong": 5,
+      "no_response": 0,
+      "top_wrong": "A"
+     },
+     {
+      "assessment": "Algebra 1 Test 6 (Unit 2)",
+      "assessment_date": "2026-12-25",
+      "question": 4,
+      "key": "D",
+      "students": 23,
+      "full": 19,
+      "partial": 0,
+      "wrong": 4,
+      "no_response": 0,
+      "top_wrong": "A"
+     }
+    ],
+    "questions": 11,
+    "truncated": true
+   }
+  },
+  {
+   "method": "missed_questions",
+   "args": [
+    25,
+    "A.REI.3"
+   ],
+   "kwargs": {
+    "snapshot": "Current",
+    "limit": 3
+   },
+   "result": {
+    "code": "A.REI.3",
+    "items": [
+     {
+      "assessment": "Algebra 1 Quiz 8 (Unit 4)",
+      "assessment_date": "2027-02-01",
+      "question": 9,
+      "key": "Full credit",
+      "students": 23,
+      "full": 15,
+      "partial": 7,
+      "wrong": 0,
+      "no_response": 1,
+      "top_wrong": null
+     },
+     {
+      "assessment": "Algebra 1 Quiz 4 (Unit 4)",
+      "assessment_date": "2026-11-19",
+      "question": 9,
+      "key": "Full credit",
+      "students": 24,
+      "full": 17,
+      "partial": 6,
+      "wrong": 0,
+      "no_response": 1,
+      "top_wrong": null
+     },
+     {
+      "assessment": "Algebra 1 Quiz 4 (Unit 4)",
+      "assessment_date": "2026-11-19",
+      "question": 6,
+      "key": "B",
+      "students": 24,
+      "full": 18,
+      "partial": 0,
+      "wrong": 6,
+      "no_response": 0,
+      "top_wrong": "A"
+     }
+    ],
+    "questions": 17,
+    "truncated": true
+   }
+  },
+  {
+   "method": "student_trend",
+   "args": [
+    241
+   ],
+   "kwargs": {},
+   "result": {
+    "standards": [
+     {
+      "code": "6.1.12.CIVICSHR.13.A",
+      "description": "Evaluate the effectiveness of the civil rights movement",
+      "section_id": 75,
+      "section_name": "U.S. History II (3)",
+      "teacher": "Smith0030",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.57143"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.55000"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.55000"
+       }
+      ],
+      "questions": 20,
+      "last_assessed": "2027-01-12"
+     },
+     {
+      "code": "6.1.12.ECONNE.9.A",
+      "description": "Explain how government policies responded to economic crises",
+      "section_id": 75,
+      "section_name": "U.S. History II (3)",
+      "teacher": "Smith0030",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.75000"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.70000"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.82353"
+       }
+      ],
+      "questions": 14,
+      "last_assessed": "2027-02-01"
+     },
+     {
+      "code": "6.1.12.GEOGI.12.A",
+      "description": "Analyze the impact of Cold War policies around the world",
+      "section_id": 75,
+      "section_name": "U.S. History II (3)",
+      "teacher": "Smith0030",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.50000"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.42857"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.42857"
+       }
+      ],
+      "questions": 5,
+      "last_assessed": "2026-12-25"
+     },
+     {
+      "code": "6.1.12.HISTORYCC.14.A",
+      "description": "Analyze the role of technology in shaping modern society",
+      "section_id": 75,
+      "section_name": "U.S. History II (3)",
+      "teacher": "Smith0030",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.66667"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.72727"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.72727"
+       }
+      ],
+      "questions": 11,
+      "last_assessed": "2026-12-25"
+     },
+     {
+      "code": "6.1.12.HISTORYCC.8.A",
+      "description": "Analyze the causes and effects of the Great Depression",
+      "section_id": 75,
+      "section_name": "U.S. History II (3)",
+      "teacher": "Smith0030",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.66667"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.65000"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.66667"
+       }
+      ],
+      "questions": 18,
+      "last_assessed": "2027-02-01"
+     },
+     {
+      "code": "6.1.12.HISTORYUP.11.A",
+      "description": "Evaluate the decision to enter World War II",
+      "section_id": 75,
+      "section_name": "U.S. History II (3)",
+      "teacher": "Smith0030",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.37500"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.36364"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.50000"
+       }
+      ],
+      "questions": 14,
+      "last_assessed": "2027-02-01"
+     },
+     {
+      "code": "7.1.IL.IPERS.2",
+      "description": "Sustain conversations on familiar and some unfamiliar topics",
+      "section_id": 93,
+      "section_name": "Spanish 3 (1)",
+      "teacher": "Smith0038",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "1.00000"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.92308"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.92308"
+       }
+      ],
+      "questions": 26,
+      "last_assessed": "2027-01-29"
+     },
+     {
+      "code": "7.1.IL.IPRET.1",
+      "description": "Understand the main idea and details of texts on a range of topics",
+      "section_id": 93,
+      "section_name": "Spanish 3 (1)",
+      "teacher": "Smith0038",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.68421"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.70968"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.70968"
+       }
+      ],
+      "questions": 27,
+      "last_assessed": "2027-01-11"
+     },
+     {
+      "code": "7.1.IL.IPRET.4",
+      "description": "Analyze cultural perspectives in authentic texts",
+      "section_id": 93,
+      "section_name": "Spanish 3 (1)",
+      "teacher": "Smith0038",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.80000"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.82353"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.82353"
+       }
+      ],
+      "questions": 17,
+      "last_assessed": "2027-01-29"
+     },
+     {
+      "code": "7.1.IL.PRSNT.3",
+      "description": "Present on academic and cultural topics in connected sentences",
+      "section_id": 93,
+      "section_name": "Spanish 3 (1)",
+      "teacher": "Smith0038",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.33333"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.56000"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.56000"
+       }
+      ],
+      "questions": 21,
+      "last_assessed": "2027-01-29"
+     },
+     {
+      "code": "8.2.12.ED.1",
+      "description": "Use research to design and create a product that addresses a real-world problem",
+      "section_id": 111,
+      "section_name": "Engineering Design (4)",
+      "teacher": "Smith0044",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.62500"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.83333"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.83333"
+       }
+      ],
+      "questions": 21,
+      "last_assessed": "2027-02-01"
+     },
+     {
+      "code": "8.2.12.ED.2",
+      "description": "Create a technical drawing of a product using appropriate tools",
+      "section_id": 111,
+      "section_name": "Engineering Design (4)",
+      "teacher": "Smith0044",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.66667"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.70000"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.78571"
+       }
+      ],
+      "questions": 14,
+      "last_assessed": "2027-02-01"
+     },
+     {
+      "code": "9.4.12.CI.1",
+      "description": "Demonstrate the ability to reflect, analyze and use creative skills and ideas",
+      "section_id": 111,
+      "section_name": "Engineering Design (4)",
+      "teacher": "Smith0044",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.66667"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.62500"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.62500"
+       }
+      ],
+      "questions": 14,
+      "last_assessed": "2026-12-28"
+     },
+     {
+      "code": "A.APR.B.3",
+      "description": "Identify zeros of polynomials and use them to sketch a graph",
+      "section_id": 34,
+      "section_name": "Algebra 2 (2)",
+      "teacher": "Smith0015",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.54545"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.53571"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.53571"
+       }
+      ],
+      "questions": 25,
+      "last_assessed": "2027-01-29"
+     },
+     {
+      "code": "A.REI.A.2",
+      "description": "Solve rational and radical equations in one variable",
+      "section_id": 34,
+      "section_name": "Algebra 2 (2)",
+      "teacher": "Smith0015",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.20000"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.46667"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.46667"
+       }
+      ],
+      "questions": 15,
+      "last_assessed": "2027-01-29"
+     },
+     {
+      "code": "F.BF.B.3",
+      "description": "Identify the effect on a graph of replacing f(x) by f(x) + k, k f(x), f(kx) and f(x + k)",
+      "section_id": 34,
+      "section_name": "Algebra 2 (2)",
+      "teacher": "Smith0015",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "1.00000"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.42857"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.42857"
+       }
+      ],
+      "questions": 14,
+      "last_assessed": "2027-01-29"
+     },
+     {
+      "code": "F.IF.C.7.B",
+      "description": "Graph square root, cube root and piecewise-defined functions",
+      "section_id": 34,
+      "section_name": "Algebra 2 (2)",
+      "teacher": "Smith0015",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.25000"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.33333"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.33333"
+       }
+      ],
+      "questions": 12,
+      "last_assessed": "2027-01-29"
+     },
+     {
+      "code": "F.LE.A.4",
+      "description": "Express exponential models as logarithms and evaluate them",
+      "section_id": 34,
+      "section_name": "Algebra 2 (2)",
+      "teacher": "Smith0015",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.25000"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.43750"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.43750"
+       }
+      ],
+      "questions": 14,
+      "last_assessed": "2026-12-24"
+     },
+     {
+      "code": "HS-ETS1-1",
+      "description": "Analyze a major global challenge to specify criteria and constraints for a solution",
+      "section_id": 111,
+      "section_name": "Engineering Design (4)",
+      "teacher": "Smith0044",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.66667"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.77778"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.79310"
+       }
+      ],
+      "questions": 26,
+      "last_assessed": "2027-02-01"
+     },
+     {
+      "code": "HS-ETS1-2",
+      "description": "Design a solution to a complex problem by breaking it into smaller problems",
+      "section_id": 111,
+      "section_name": "Engineering Design (4)",
+      "teacher": "Smith0044",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.60000"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.84615"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.84615"
+       }
+      ],
+      "questions": 13,
+      "last_assessed": "2027-01-13"
+     },
+     {
+      "code": "HS-ETS1-2",
+      "description": "Design a solution to a complex problem by breaking it into smaller problems",
+      "section_id": 57,
+      "section_name": "Physics (5)",
+      "teacher": "Smith0022",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.85714"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.66667"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.66667"
+       }
+      ],
+      "questions": 10,
+      "last_assessed": "2026-12-24"
+     },
+     {
+      "code": "HS-PS2-1",
+      "description": "Analyze data supporting Newton's second law of motion",
+      "section_id": 57,
+      "section_name": "Physics (5)",
+      "teacher": "Smith0022",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.50000"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.55556"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.55556"
+       }
+      ],
+      "questions": 24,
+      "last_assessed": "2027-01-29"
+     },
+     {
+      "code": "HS-PS2-2",
+      "description": "Show that total momentum is conserved when there is no net force",
+      "section_id": 57,
+      "section_name": "Physics (5)",
+      "teacher": "Smith0022",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.50000"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.70588"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.70588"
+       }
+      ],
+      "questions": 17,
+      "last_assessed": "2027-01-29"
+     },
+     {
+      "code": "HS-PS2-4",
+      "description": "Predict gravitational and electrostatic forces between objects",
+      "section_id": 57,
+      "section_name": "Physics (5)",
+      "teacher": "Smith0022",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.60000"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.66667"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.66667"
+       }
+      ],
+      "questions": 9,
+      "last_assessed": "2026-12-24"
+     },
+     {
+      "code": "HS-PS3-2",
+      "description": "Model energy at the macroscopic scale as motion and relative position of particles",
+      "section_id": 57,
+      "section_name": "Physics (5)",
+      "teacher": "Smith0022",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.66667"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.64000"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.64000"
+       }
+      ],
+      "questions": 22,
+      "last_assessed": "2027-01-29"
+     },
+     {
+      "code": "HS-PS4-1",
+      "description": "Relate the frequency, wavelength and speed of waves",
+      "section_id": 57,
+      "section_name": "Physics (5)",
+      "teacher": "Smith0022",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "1.00000"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.83333"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.83333"
+       }
+      ],
+      "questions": 6,
+      "last_assessed": "2027-01-29"
+     },
+     {
+      "code": "L.KL.11-12.2",
+      "description": "Apply knowledge of language to make effective choices for meaning or style",
+      "section_id": 13,
+      "section_name": "English 11 (2)",
+      "teacher": "Smith0007",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.75000"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.75000"
+       }
+      ],
+      "questions": 10,
+      "last_assessed": "2026-12-28"
+     },
+     {
+      "code": "RI.CT.11-12.8",
+      "description": "Analyze foundational documents for their themes, purposes and rhetorical features",
+      "section_id": 13,
+      "section_name": "English 11 (2)",
+      "teacher": "Smith0007",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.75000"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.68421"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.73077"
+       }
+      ],
+      "questions": 23,
+      "last_assessed": "2027-02-01"
+     },
+     {
+      "code": "RL.CI.11-12.2",
+      "description": "Determine two or more themes of a text and analyze how they interact",
+      "section_id": 13,
+      "section_name": "English 11 (2)",
+      "teacher": "Smith0007",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.75000"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.69231"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.69231"
+       }
+      ],
+      "questions": 14,
+      "last_assessed": "2027-01-14"
+     },
+     {
+      "code": "RL.CR.11-12.1",
+      "description": "Cite thorough textual evidence, including where the text leaves matters uncertain",
+      "section_id": 13,
+      "section_name": "English 11 (2)",
+      "teacher": "Smith0007",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.75000"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.70833"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.70833"
+       }
+      ],
+      "questions": 21,
+      "last_assessed": "2027-01-14"
+     },
+     {
+      "code": "S.IC.A.1",
+      "description": "Understand statistics as a process for making inferences about a population",
+      "section_id": 34,
+      "section_name": "Algebra 2 (2)",
+      "teacher": "Smith0015",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "1.00000"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "1.00000"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "1.00000"
+       }
+      ],
+      "questions": 7,
+      "last_assessed": "2026-12-24"
+     },
+     {
+      "code": "W.AW.11-12.1",
+      "description": "Write arguments that establish the significance of precise claims",
+      "section_id": 13,
+      "section_name": "English 11 (2)",
+      "teacher": "Smith0007",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.50000"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.71429"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.78571"
+       }
+      ],
+      "questions": 14,
+      "last_assessed": "2027-02-01"
+     },
+     {
+      "code": "W.RW.11-12.7",
+      "description": "Conduct sustained research projects to answer a question or solve a problem",
+      "section_id": 13,
+      "section_name": "English 11 (2)",
+      "teacher": "Smith0007",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.85714"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.85714"
+       }
+      ],
+      "questions": 11,
+      "last_assessed": "2026-12-28"
+     }
+    ],
+    "truncated": false
+   }
+  },
+  {
+   "method": "student_trend",
+   "args": [
+    241
+   ],
+   "kwargs": {},
+   "result": {
+    "standards": [
+     {
+      "code": "6.1.12.CIVICSHR.13.A",
+      "description": "Evaluate the effectiveness of the civil rights movement",
+      "section_id": 75,
+      "section_name": "U.S. History II (3)",
+      "teacher": "Smith0030",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.57143"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.55000"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.55000"
+       }
+      ],
+      "questions": 20,
+      "last_assessed": "2027-01-12"
+     },
+     {
+      "code": "6.1.12.ECONNE.9.A",
+      "description": "Explain how government policies responded to economic crises",
+      "section_id": 75,
+      "section_name": "U.S. History II (3)",
+      "teacher": "Smith0030",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.75000"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.70000"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.82353"
+       }
+      ],
+      "questions": 14,
+      "last_assessed": "2027-02-01"
+     },
+     {
+      "code": "6.1.12.GEOGI.12.A",
+      "description": "Analyze the impact of Cold War policies around the world",
+      "section_id": 75,
+      "section_name": "U.S. History II (3)",
+      "teacher": "Smith0030",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.50000"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.42857"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.42857"
+       }
+      ],
+      "questions": 5,
+      "last_assessed": "2026-12-25"
+     },
+     {
+      "code": "6.1.12.HISTORYCC.14.A",
+      "description": "Analyze the role of technology in shaping modern society",
+      "section_id": 75,
+      "section_name": "U.S. History II (3)",
+      "teacher": "Smith0030",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.66667"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.72727"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.72727"
+       }
+      ],
+      "questions": 11,
+      "last_assessed": "2026-12-25"
+     },
+     {
+      "code": "6.1.12.HISTORYCC.8.A",
+      "description": "Analyze the causes and effects of the Great Depression",
+      "section_id": 75,
+      "section_name": "U.S. History II (3)",
+      "teacher": "Smith0030",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.66667"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.65000"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.66667"
+       }
+      ],
+      "questions": 18,
+      "last_assessed": "2027-02-01"
+     },
+     {
+      "code": "6.1.12.HISTORYUP.11.A",
+      "description": "Evaluate the decision to enter World War II",
+      "section_id": 75,
+      "section_name": "U.S. History II (3)",
+      "teacher": "Smith0030",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.37500"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.36364"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.50000"
+       }
+      ],
+      "questions": 14,
+      "last_assessed": "2027-02-01"
+     },
+     {
+      "code": "7.1.IL.IPERS.2",
+      "description": "Sustain conversations on familiar and some unfamiliar topics",
+      "section_id": 93,
+      "section_name": "Spanish 3 (1)",
+      "teacher": "Smith0038",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "1.00000"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.92308"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.92308"
+       }
+      ],
+      "questions": 26,
+      "last_assessed": "2027-01-29"
+     },
+     {
+      "code": "7.1.IL.IPRET.1",
+      "description": "Understand the main idea and details of texts on a range of topics",
+      "section_id": 93,
+      "section_name": "Spanish 3 (1)",
+      "teacher": "Smith0038",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.68421"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.70968"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.70968"
+       }
+      ],
+      "questions": 27,
+      "last_assessed": "2027-01-11"
+     },
+     {
+      "code": "7.1.IL.IPRET.4",
+      "description": "Analyze cultural perspectives in authentic texts",
+      "section_id": 93,
+      "section_name": "Spanish 3 (1)",
+      "teacher": "Smith0038",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.80000"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.82353"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.82353"
+       }
+      ],
+      "questions": 17,
+      "last_assessed": "2027-01-29"
+     },
+     {
+      "code": "7.1.IL.PRSNT.3",
+      "description": "Present on academic and cultural topics in connected sentences",
+      "section_id": 93,
+      "section_name": "Spanish 3 (1)",
+      "teacher": "Smith0038",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.33333"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.56000"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.56000"
+       }
+      ],
+      "questions": 21,
+      "last_assessed": "2027-01-29"
+     },
+     {
+      "code": "8.2.12.ED.1",
+      "description": "Use research to design and create a product that addresses a real-world problem",
+      "section_id": 111,
+      "section_name": "Engineering Design (4)",
+      "teacher": "Smith0044",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.62500"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.83333"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.83333"
+       }
+      ],
+      "questions": 21,
+      "last_assessed": "2027-02-01"
+     },
+     {
+      "code": "8.2.12.ED.2",
+      "description": "Create a technical drawing of a product using appropriate tools",
+      "section_id": 111,
+      "section_name": "Engineering Design (4)",
+      "teacher": "Smith0044",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.66667"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.70000"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.78571"
+       }
+      ],
+      "questions": 14,
+      "last_assessed": "2027-02-01"
+     },
+     {
+      "code": "9.4.12.CI.1",
+      "description": "Demonstrate the ability to reflect, analyze and use creative skills and ideas",
+      "section_id": 111,
+      "section_name": "Engineering Design (4)",
+      "teacher": "Smith0044",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.66667"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.62500"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.62500"
+       }
+      ],
+      "questions": 14,
+      "last_assessed": "2026-12-28"
+     },
+     {
+      "code": "A.APR.B.3",
+      "description": "Identify zeros of polynomials and use them to sketch a graph",
+      "section_id": 34,
+      "section_name": "Algebra 2 (2)",
+      "teacher": "Smith0015",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.54545"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.53571"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.53571"
+       }
+      ],
+      "questions": 25,
+      "last_assessed": "2027-01-29"
+     },
+     {
+      "code": "A.REI.A.2",
+      "description": "Solve rational and radical equations in one variable",
+      "section_id": 34,
+      "section_name": "Algebra 2 (2)",
+      "teacher": "Smith0015",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.20000"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.46667"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.46667"
+       }
+      ],
+      "questions": 15,
+      "last_assessed": "2027-01-29"
+     },
+     {
+      "code": "F.BF.B.3",
+      "description": "Identify the effect on a graph of replacing f(x) by f(x) + k, k f(x), f(kx) and f(x + k)",
+      "section_id": 34,
+      "section_name": "Algebra 2 (2)",
+      "teacher": "Smith0015",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "1.00000"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.42857"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.42857"
+       }
+      ],
+      "questions": 14,
+      "last_assessed": "2027-01-29"
+     },
+     {
+      "code": "F.IF.C.7.B",
+      "description": "Graph square root, cube root and piecewise-defined functions",
+      "section_id": 34,
+      "section_name": "Algebra 2 (2)",
+      "teacher": "Smith0015",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.25000"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.33333"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.33333"
+       }
+      ],
+      "questions": 12,
+      "last_assessed": "2027-01-29"
+     },
+     {
+      "code": "F.LE.A.4",
+      "description": "Express exponential models as logarithms and evaluate them",
+      "section_id": 34,
+      "section_name": "Algebra 2 (2)",
+      "teacher": "Smith0015",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.25000"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.43750"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.43750"
+       }
+      ],
+      "questions": 14,
+      "last_assessed": "2026-12-24"
+     },
+     {
+      "code": "HS-ETS1-1",
+      "description": "Analyze a major global challenge to specify criteria and constraints for a solution",
+      "section_id": 111,
+      "section_name": "Engineering Design (4)",
+      "teacher": "Smith0044",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.66667"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.77778"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.79310"
+       }
+      ],
+      "questions": 26,
+      "last_assessed": "2027-02-01"
+     },
+     {
+      "code": "HS-ETS1-2",
+      "description": "Design a solution to a complex problem by breaking it into smaller problems",
+      "section_id": 111,
+      "section_name": "Engineering Design (4)",
+      "teacher": "Smith0044",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.60000"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.84615"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.84615"
+       }
+      ],
+      "questions": 13,
+      "last_assessed": "2027-01-13"
+     },
+     {
+      "code": "HS-ETS1-2",
+      "description": "Design a solution to a complex problem by breaking it into smaller problems",
+      "section_id": 57,
+      "section_name": "Physics (5)",
+      "teacher": "Smith0022",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.85714"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.66667"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.66667"
+       }
+      ],
+      "questions": 10,
+      "last_assessed": "2026-12-24"
+     },
+     {
+      "code": "HS-PS2-1",
+      "description": "Analyze data supporting Newton's second law of motion",
+      "section_id": 57,
+      "section_name": "Physics (5)",
+      "teacher": "Smith0022",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.50000"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.55556"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.55556"
+       }
+      ],
+      "questions": 24,
+      "last_assessed": "2027-01-29"
+     },
+     {
+      "code": "HS-PS2-2",
+      "description": "Show that total momentum is conserved when there is no net force",
+      "section_id": 57,
+      "section_name": "Physics (5)",
+      "teacher": "Smith0022",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.50000"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.70588"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.70588"
+       }
+      ],
+      "questions": 17,
+      "last_assessed": "2027-01-29"
+     },
+     {
+      "code": "HS-PS2-4",
+      "description": "Predict gravitational and electrostatic forces between objects",
+      "section_id": 57,
+      "section_name": "Physics (5)",
+      "teacher": "Smith0022",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.60000"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.66667"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.66667"
+       }
+      ],
+      "questions": 9,
+      "last_assessed": "2026-12-24"
+     },
+     {
+      "code": "HS-PS3-2",
+      "description": "Model energy at the macroscopic scale as motion and relative position of particles",
+      "section_id": 57,
+      "section_name": "Physics (5)",
+      "teacher": "Smith0022",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.66667"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.64000"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.64000"
+       }
+      ],
+      "questions": 22,
+      "last_assessed": "2027-01-29"
+     },
+     {
+      "code": "HS-PS4-1",
+      "description": "Relate the frequency, wavelength and speed of waves",
+      "section_id": 57,
+      "section_name": "Physics (5)",
+      "teacher": "Smith0022",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "1.00000"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.83333"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.83333"
+       }
+      ],
+      "questions": 6,
+      "last_assessed": "2027-01-29"
+     },
+     {
+      "code": "L.KL.11-12.2",
+      "description": "Apply knowledge of language to make effective choices for meaning or style",
+      "section_id": 13,
+      "section_name": "English 11 (2)",
+      "teacher": "Smith0007",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.75000"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.75000"
+       }
+      ],
+      "questions": 10,
+      "last_assessed": "2026-12-28"
+     },
+     {
+      "code": "RI.CT.11-12.8",
+      "description": "Analyze foundational documents for their themes, purposes and rhetorical features",
+      "section_id": 13,
+      "section_name": "English 11 (2)",
+      "teacher": "Smith0007",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.75000"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.68421"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.73077"
+       }
+      ],
+      "questions": 23,
+      "last_assessed": "2027-02-01"
+     },
+     {
+      "code": "RL.CI.11-12.2",
+      "description": "Determine two or more themes of a text and analyze how they interact",
+      "section_id": 13,
+      "section_name": "English 11 (2)",
+      "teacher": "Smith0007",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.75000"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.69231"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.69231"
+       }
+      ],
+      "questions": 14,
+      "last_assessed": "2027-01-14"
+     },
+     {
+      "code": "RL.CR.11-12.1",
+      "description": "Cite thorough textual evidence, including where the text leaves matters uncertain",
+      "section_id": 13,
+      "section_name": "English 11 (2)",
+      "teacher": "Smith0007",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.75000"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.70833"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.70833"
+       }
+      ],
+      "questions": 21,
+      "last_assessed": "2027-01-14"
+     },
+     {
+      "code": "S.IC.A.1",
+      "description": "Understand statistics as a process for making inferences about a population",
+      "section_id": 34,
+      "section_name": "Algebra 2 (2)",
+      "teacher": "Smith0015",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "1.00000"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "1.00000"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "1.00000"
+       }
+      ],
+      "questions": 7,
+      "last_assessed": "2026-12-24"
+     },
+     {
+      "code": "W.AW.11-12.1",
+      "description": "Write arguments that establish the significance of precise claims",
+      "section_id": 13,
+      "section_name": "English 11 (2)",
+      "teacher": "Smith0007",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP1",
+         "date": "2026-11-13"
+        },
+        "score": "0.50000"
+       },
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.71429"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.78571"
+       }
+      ],
+      "questions": 14,
+      "last_assessed": "2027-02-01"
+     },
+     {
+      "code": "W.RW.11-12.7",
+      "description": "Conduct sustained research projects to answer a question or solve a problem",
+      "section_id": 13,
+      "section_name": "English 11 (2)",
+      "teacher": "Smith0007",
+      "points": [
+       {
+        "snapshot": {
+         "name": "2026-27 MP2",
+         "date": "2027-01-29"
+        },
+        "score": "0.85714"
+       },
+       {
+        "snapshot": {
+         "name": "Current",
+         "date": "2027-02-12"
+        },
+        "score": "0.85714"
+       }
+      ],
+      "questions": 11,
+      "last_assessed": "2026-12-28"
+     }
+    ],
+    "truncated": false
+   }
+  },
+  {
+   "method": "student_missed_questions",
+   "args": [
+    241,
+    34,
+    "F.IF.C.7.B"
+   ],
+   "kwargs": {
+    "snapshot": "Current",
+    "limit": 3
+   },
+   "result": {
+    "code": "F.IF.C.7.B",
+    "items": [
+     {
+      "assessment": "Algebra 2 Quiz 2 (Unit 2)",
+      "assessment_date": "2026-10-13",
+      "question": 1,
+      "key": "B",
+      "students": 1,
+      "full": 0,
+      "partial": 0,
+      "wrong": 1,
+      "no_response": 0,
+      "top_wrong": "D"
+     },
+     {
+      "assessment": "Algebra 2 Quiz 2 (Unit 2)",
+      "assessment_date": "2026-10-13",
+      "question": 4,
+      "key": "C",
+      "students": 1,
+      "full": 0,
+      "partial": 0,
+      "wrong": 1,
+      "no_response": 0,
+      "top_wrong": "A"
+     },
+     {
+      "assessment": "Algebra 2 Quiz 2 (Unit 2)",
+      "assessment_date": "2026-10-13",
+      "question": 9,
+      "key": "Full credit",
+      "students": 1,
+      "full": 0,
+      "partial": 1,
+      "wrong": 0,
+      "no_response": 0,
+      "top_wrong": null
+     }
+    ],
+    "questions": 12,
+    "truncated": true
+   }
+  },
+  {
+   "method": "student_missed_questions",
+   "args": [
+    241,
+    75,
+    "6.1.12.GEOGI.12.A"
+   ],
+   "kwargs": {
+    "snapshot": "Current",
+    "limit": 3
+   },
+   "result": {
+    "code": "6.1.12.GEOGI.12.A",
+    "items": [
+     {
+      "assessment": "U.S. History II Test 3 (Unit 3)",
+      "assessment_date": "2026-11-02",
+      "question": 2,
+      "key": "D",
+      "students": 1,
+      "full": 0,
+      "partial": 0,
+      "wrong": 1,
+      "no_response": 0,
+      "top_wrong": "A"
+     },
+     {
+      "assessment": "U.S. History II Test 3 (Unit 3)",
+      "assessment_date": "2026-11-02",
+      "question": 8,
+      "key": "B",
+      "students": 1,
+      "full": 0,
+      "partial": 0,
+      "wrong": 1,
+      "no_response": 0,
+      "top_wrong": "A"
+     },
+     {
+      "assessment": "U.S. History II Test 6 (Unit 3)",
+      "assessment_date": "2026-12-25",
+      "question": 6,
+      "key": "B",
+      "students": 1,
+      "full": 0,
+      "partial": 0,
+      "wrong": 1,
+      "no_response": 0,
+      "top_wrong": "D"
+     }
+    ],
+    "questions": 5,
+    "truncated": true
+   }
+  },
+  {
+   "method": "student_missed_questions",
+   "args": [
+    241,
+    34,
+    "F.BF.B.3"
+   ],
+   "kwargs": {
+    "snapshot": "Current",
+    "limit": 3
+   },
+   "result": {
+    "code": "F.BF.B.3",
+    "items": [
+     {
+      "assessment": "Algebra 2 Quiz 5 (Unit 2)",
+      "assessment_date": "2026-12-07",
+      "question": 1,
+      "key": "D",
+      "students": 1,
+      "full": 0,
+      "partial": 0,
+      "wrong": 1,
+      "no_response": 0,
+      "top_wrong": "C"
+     },
+     {
+      "assessment": "Algebra 2 Quiz 5 (Unit 2)",
+      "assessment_date": "2026-12-07",
+      "question": 6,
+      "key": "A",
+      "students": 1,
+      "full": 0,
+      "partial": 0,
+      "wrong": 1,
+      "no_response": 0,
+      "top_wrong": "B"
+     },
+     {
+      "assessment": "Algebra 2 Quiz 5 (Unit 2)",
+      "assessment_date": "2026-12-07",
+      "question": 9,
+      "key": "A",
+      "students": 1,
+      "full": 0,
+      "partial": 0,
+      "wrong": 1,
+      "no_response": 0,
+      "top_wrong": "C"
+     }
+    ],
+    "questions": 14,
+    "truncated": true
+   }
+  }
+ ]
+}

@@ -8,7 +8,7 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _CONFIG = SettingsConfigDict(env_file=".env", extra="ignore", frozen=True)
@@ -97,6 +97,40 @@ class LangfuseSettings(BaseSettings):
         return bool(self.host and self.public_key.get_secret_value() and self.secret_key.get_secret_value())
 
 
+class StudentDbSettings(BaseSettings):
+    """Student analytics: the read-only Postgres connection (`app_reader`) and the rules for the answer.
+    Off by default: student questions then get "Student data is not connected"."""
+    model_config = _CONFIG
+
+    enabled: bool = Field(False, validation_alias="STUDENT_DB_ENABLED")
+    host: str = Field("127.0.0.1", validation_alias="STUDENT_PG_HOST")
+    port: int = Field(5433, ge=1, le=65535, validation_alias="STUDENT_PG_PORT")
+    database: str = Field("nv_live_synthetic", validation_alias="STUDENT_PG_DATABASE")
+    user: str = Field("app_reader", validation_alias="STUDENT_PG_USER")
+    password: SecretStr = Field(SecretStr(""), validation_alias="STUDENT_PG_PASSWORD")
+    statement_timeout_ms: int = Field(5000, ge=100, validation_alias="STUDENT_PG_STATEMENT_TIMEOUT_MS")
+    connect_timeout_s: int = Field(5, ge=1, validation_alias="STUDENT_PG_CONNECT_TIMEOUT_S")
+    row_limit: int = Field(2000, ge=1, validation_alias="STUDENT_PG_ROW_LIMIT")
+    # data vocabulary, not code: the snapshot whose name means "now"
+    snapshot_current: str = Field("Current", validation_alias="STUDENT_SNAPSHOT_CURRENT")
+    # owner decisions D1, D4, D2 (2026-12-04)
+    band_mastered: float = Field(0.8, gt=0, le=1, validation_alias="STUDENT_BAND_MASTERED")
+    band_near: float = Field(0.6, gt=0, le=1, validation_alias="STUDENT_BAND_NEAR")
+    little_evidence_min: int = Field(3, ge=1, validation_alias="STUDENT_LITTLE_EVIDENCE_MIN")
+    max_candidates: int = Field(5, ge=1, validation_alias="STUDENT_MAX_CANDIDATES")
+    max_rows: int = Field(15, ge=1, validation_alias="STUDENT_MAX_ROWS")
+    reteach_standards: int = Field(3, ge=1, validation_alias="STUDENT_RETEACH_STANDARDS")
+    missed_per_standard: int = Field(3, ge=1, validation_alias="STUDENT_MISSED_PER_STANDARD")
+    # owner decision 2026-12-04: a class with fewer students gets no class summary, only a fixed note (privacy)
+    min_class_size: int = Field(5, ge=1, validation_alias="STUDENT_MIN_CLASS_SIZE")
+
+    @model_validator(mode="after")
+    def _bands_in_order(self) -> StudentDbSettings:
+        if self.band_near >= self.band_mastered:
+            raise ValueError("STUDENT_BAND_NEAR must be below STUDENT_BAND_MASTERED")
+        return self
+
+
 @lru_cache
 def neo4j_settings() -> Neo4jSettings:
     return Neo4jSettings()
@@ -125,3 +159,8 @@ def memory_settings() -> MemorySettings:
 @lru_cache
 def langfuse_settings() -> LangfuseSettings:
     return LangfuseSettings()
+
+
+@lru_cache
+def student_db_settings() -> StudentDbSettings:
+    return StudentDbSettings()

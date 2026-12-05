@@ -17,15 +17,17 @@ dependencies = [
 [project.optional-dependencies]
 # Each later phase adds its own extra, so modules stay independently installable.
 orchestrator = ["fastapi>=0.111", "uvicorn>=0.30", "langgraph>=0.2", "langfuse>=2.0"]
+# Student analytics: read-only Postgres (synthetic nv-live) behind student_tools.PgReader
+students = ["psycopg[binary]>=3.2"]
 dev = ["pytest>=8", "ruff>=0.5"]
 
 [tool.setuptools.packages.find]
-include = ["common*", "kg_tools*", "orchestrator*", "ingest*", "evals*", "scripts*"]
+include = ["common*", "kg_tools*", "student_tools*", "orchestrator*", "ingest*", "evals*", "scripts*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
-markers = ["live: needs running Neo4j/Ollama (deselect with -m 'not live')"]
+markers = ["live: needs running Neo4j/Ollama/Postgres (deselect with -m 'not live')"]
 
 [tool.ruff]
 line-length = 100

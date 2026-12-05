@@ -19,3 +19,7 @@ class LLMUnavailable(RagError):
 
 class ConfigError(RagError):
     """Required configuration is missing or inconsistent."""
+
+
+class StudentDataUnavailable(RagError):
+    """The student-data database could not be reached, refused the query or timed out."""

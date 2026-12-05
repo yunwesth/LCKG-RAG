@@ -34,8 +34,12 @@ services:
       - "127.0.0.1:3000:8080"
     environment:
       OPENAI_API_BASE_URL: "http://host.docker.internal:8000/v1"
-      OPENAI_API_KEY: "not-needed"
+      # the orchestrator's key from .env (demo, owner 2026-12-04). Open WebUI saves connection settings in its own
+      # database after the first start, so on an existing volume set the key in Admin Settings > Connections too.
+      OPENAI_API_KEY: "${ORCH_API_KEY:-not-needed}"
       ENABLE_OLLAMA_API: "false"
+      # sign-up off: the admin account exists (owner 2026-12-04); also saved as off in the volume
+      ENABLE_SIGNUP: "false"
       # Background helpers would send extra prompts (titles, tags, follow-ups) through the pipeline,
       # wasting slots on the concurrency gate and polluting traces. Keep them off.
       ENABLE_TITLE_GENERATION: "false"

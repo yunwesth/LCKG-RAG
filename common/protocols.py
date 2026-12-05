@@ -26,6 +26,12 @@ class ReadResult(Protocol):
     truncated: bool
 
 
+class SqlReader(Protocol):
+    """Runs one fixed, parameterised read-only SQL query (student data). Rows are plain dicts."""
+
+    def read(self, query: str, params: dict[str, Any] | None = None) -> ReadResult: ...
+
+
 class TurnMemory(Protocol):
     """Short-lived memory between two turns of a conversation. Values are plain JSON-ready dicts of ids and
     numbers (never message text), so any backend (RAM today, Redis later) can hold them. A miss is always safe."""

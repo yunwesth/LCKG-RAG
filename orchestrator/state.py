@@ -7,13 +7,21 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from kg_tools.tools import LessonContent, NodeSummary
+from orchestrator.student.models import Analytics
 
 
 class Intent(str, Enum):
     PREREQUISITES = "prerequisites"
     LOOKUP = "lookup"
+    SECTION_SUMMARY = "section_summary"    # student data: how a class is doing
+    STUDENT_PROGRESS = "student_progress"  # student data: how one student is doing over time
+    RETEACH = "reteach"                    # student data: what to reteach a class or a student
     CHAT = "chat"                # small talk: greeting, "who are you?", thanks
     UNSUPPORTED = "unsupported"
+
+
+# questions answered from the student database (orchestrator/student), not the knowledge graph
+STUDENT_INTENTS = frozenset({Intent.SECTION_SUMMARY, Intent.STUDENT_PROGRESS, Intent.RETEACH})
 
 
 class Status(str, Enum):
@@ -30,6 +38,10 @@ class Understanding(BaseModel):
     concept: str | None = None       # free-text topic, e.g. "multiplying fractions"
     code: str | None = None          # statement code, e.g. "8.EE.C.8"
     jurisdiction: str | None = None  # only if the user said it, e.g. "Texas"
+    # student questions: names copied exactly as written, never completed (looked up by code, never guessed)
+    section: str | None = None       # a class name, e.g. "Algebra 1 (3)"
+    student: str | None = None       # a student's name or id
+    teacher: str | None = None       # a teacher name written with the class, e.g. "Smith0010"
 
 
 class Evidence(BaseModel):
@@ -94,6 +106,7 @@ class ResolveTrace(BaseModel):
 class State(BaseModel):
     messages: list[dict[str, str]]
     resolve_trace: ResolveTrace | None = None  # audit only: how the target was picked
+    analytics: Analytics | None = None  # student path only: the class or student, and the code-written evidence
     recalled: Recalled | None = None  # set only when memory recognised the previous reply
     followup: Followup | None = None
     understanding: Understanding | None = None
