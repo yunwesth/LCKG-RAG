@@ -7,7 +7,7 @@
 - 테스트: `tests/test_layout.py`, `tests/test_next_step.py`. 746개 통과, ruff 통과.
 - 리뷰: `ecc:python-reviewer`(BLOCK 1건: 선생님 이름 없는 반에서 오류 → 수정), `ecc:rag-pipeline-reviewer`(조건부 승인: 기억 키가 Open WebUI 처리에 흔들림 → 보이는 부분으로 키를 만들도록 수정). 그 밖에 고친 것: 잘림 메모가 있을 때 다음 질문 줄 누락, 후속 질문 답변은 접지 않음, 모델 요약의 `<`·`>` 처리, 모든 줄이 정확히 한 번 나오는지 테스트.
 - 실제 확인(API): 반 요약 530자/4,309자, 학생 694자/3,833자, 선수 학습 947자/5,222자가 먼저 보임. "What is [2]?", "What comes even earlier?" 정상. "What should Jane0241 Doe0241 review?"는 reteach로 처리됨.
-- 남은 것: 소유자가 Open WebUI에서 접기 모양과 후속 질문 확인, 아래 리뷰 질문 2개 결정.
+- 소유자 확인 완료(2026-12-05): Open WebUI 라이트·다크 모드에서 접기와 인용한 줄 표 정상. 리뷰 질문 2개도 "보이게"로 결정되어 반영(아래 질문은 기록용).
 
 ### 리뷰가 다시 물은 것 (소유자 결정 필요)
 1. **"Notes on the lines cited above"를 보이게 둘까?** 승인안은 접기. RAG 리뷰는 보이게 두기를 권함: 요약이 인용한 줄의 경고(예: S.ID.B.6은 문항 1개뿐이라 "little evidence")를 모델이 빠뜨려도 Verify가 막지 않음. 보통 1~3줄.
