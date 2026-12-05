@@ -27,6 +27,9 @@ Phase 0 done. Phase 1 (foundation) is complete except Ollama. Neo4j (`lcrag-neo4
 
 ## Log (newest first)
 
+### 2026-12-04: Plan for three gaps in the student claim check (docs only)
+- New `docs/studentAnalytics/claim-check-gaps-plan.md` (EN + KO): negation and base verbs ("did not drop" passes today), per-step trend changes with "since/at/between MPx" anchors, band word before a number, spelled-out 0-10 before count nouns (`number_words.py`). Tests first; all 40 C3 drafts must keep their result; rerun C3. Owner decides whether the step-change part goes before the demo.
+
 ### 2026-12-04: Plan for "right number, wrong meaning" in student answers (docs only)
 - C3 run 3 wrote "only 78.3% of students mastered it"; 78.3% is the class average, and the number check passes it. New `docs/studentAnalytics/claim-wording-plan.md` (EN + KO): clearer fact labels + prompt rule, a code-only claim check (`orchestrator/student/claims.py`, number roles per row, 5 checks), C3 rerun. Awaiting owner decisions (build now; refuse / retry / code-written fallback; slot filling after the demo).
 
