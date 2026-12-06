@@ -1,0 +1,121 @@
+{
+ "cases": [
+  {
+   "case": "P6a",
+   "http": 200,
+   "seconds": 9.5,
+   "chars": 5121,
+   "chart": true,
+   "want": "pies",
+   "pies": [
+    "S.ID.B.6"
+   ],
+   "n_pies": 1,
+   "mismatches": [],
+   "no_fact_for": [],
+   "chart_before_table": true,
+   "ok": true
+  },
+  {
+   "case": "P6b",
+   "http": 200,
+   "seconds": 12.9,
+   "chars": 7247,
+   "chart": true,
+   "want": "pies",
+   "pies": [
+    "S.ID.B.6",
+    "A.REI.B.3",
+    "A.REI.3",
+    "F.IF.B.4",
+    "A.CED.A.1",
+    "A.SSE.A.1"
+   ],
+   "n_pies": 6,
+   "mismatches": [],
+   "no_fact_for": [],
+   "chart_before_table": true,
+   "ok": true
+  },
+  {
+   "case": "P6c",
+   "http": 200,
+   "seconds": 11.5,
+   "chars": 5615,
+   "chart": true,
+   "want": "pies",
+   "pies": [
+    "S.ID.B.6",
+    "A.REI.B.3",
+    "A.REI.3"
+   ],
+   "n_pies": 3,
+   "mismatches": [],
+   "no_fact_for": [],
+   "chart_before_table": true,
+   "ok": true
+  },
+  {
+   "case": "P6d",
+   "http": 200,
+   "seconds": 16.8,
+   "chars": 8083,
+   "chart": false,
+   "want": "none",
+   "ok": true
+  },
+  {
+   "case": "P6e",
+   "http": 200,
+   "seconds": 9.0,
+   "chars": 107,
+   "chart": false,
+   "want": "none",
+   "ok": true
+  },
+  {
+   "case": "P6f",
+   "http": 200,
+   "seconds": 13.4,
+   "chars": 4592,
+   "chart": false,
+   "want": "none",
+   "ok": true,
+   "chart_words_in_reply": false
+  }
+ ],
+ "conversation": [
+  {
+   "turn": "turn1 (P6a)",
+   "chars_sent": 95,
+   "http": 200,
+   "reply_chars": 5121,
+   "chart": true,
+   "error": null
+  },
+  {
+   "turn": "turn2 (P6b)",
+   "chars_sent": 5276,
+   "http": 200,
+   "reply_chars": 7135,
+   "chart": true,
+   "error": null
+  },
+  {
+   "turn": "turn3 (P6c)",
+   "chars_sent": 12483,
+   "http": 200,
+   "reply_chars": 5630,
+   "chart": true,
+   "error": null
+  },
+  {
+   "turn": "turn4 general",
+   "chars_sent": 18130,
+   "http": 200,
+   "reply_chars": 201,
+   "chart": false,
+   "error": null
+  }
+ ]
+}

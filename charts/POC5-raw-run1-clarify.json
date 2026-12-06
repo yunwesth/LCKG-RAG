@@ -1,0 +1,312 @@
+[
+ {
+  "n": 1,
+  "question": "How is Algebra 1 (3) with Smith0010 doing?",
+  "follow_up": "Draw that as a pie chart.",
+  "names_standard": false,
+  "detector": "pie",
+  "answer_chars": 4592,
+  "answer_has_chart": false,
+  "plain_answer": {
+   "intent": "unsupported",
+   "section": "Algebra 1 (3)",
+   "teacher": "Smith0010",
+   "code": null,
+   "class_intent": false,
+   "section_ok": true,
+   "teacher_ok": true,
+   "same_intent_as_first_turn": false,
+   "chart_within_seen_chars": false
+  },
+  "answer_with_chart": {
+   "intent": "chat",
+   "section": null,
+   "teacher": null,
+   "code": null,
+   "class_intent": false,
+   "section_ok": false,
+   "teacher_ok": false,
+   "same_intent_as_first_turn": false,
+   "chart_within_seen_chars": true
+  }
+ },
+ {
+  "n": 2,
+  "question": "How is Algebra 1 (1) with Smith0001 doing?",
+  "follow_up": "Show it as a pie chart.",
+  "names_standard": false,
+  "detector": "pie",
+  "answer_chars": 4454,
+  "answer_has_chart": false,
+  "plain_answer": {
+   "intent": "unsupported",
+   "section": null,
+   "teacher": null,
+   "code": null,
+   "class_intent": false,
+   "section_ok": false,
+   "teacher_ok": false,
+   "same_intent_as_first_turn": false,
+   "chart_within_seen_chars": false
+  },
+  "answer_with_chart": {
+   "intent": "section_summary",
+   "section": "Algebra 1 (1)",
+   "teacher": "Smith0001",
+   "code": null,
+   "class_intent": true,
+   "section_ok": true,
+   "teacher_ok": true,
+   "same_intent_as_first_turn": true,
+   "chart_within_seen_chars": true
+  }
+ },
+ {
+  "n": 3,
+  "question": "Which standards is Physics (5) weakest on?",
+  "follow_up": "Can you make a pie chart of that?",
+  "names_standard": false,
+  "detector": "pie",
+  "answer_chars": 176,
+  "answer_has_chart": false,
+  "plain_answer": {
+   "intent": "section_summary",
+   "section": "Physics (5)",
+   "teacher": null,
+   "code": null,
+   "class_intent": true,
+   "section_ok": true,
+   "teacher_ok": true,
+   "same_intent_as_first_turn": true,
+   "chart_within_seen_chars": false
+  },
+  "answer_with_chart": {
+   "intent": "section_summary",
+   "section": "Physics (5)",
+   "teacher": null,
+   "code": null,
+   "class_intent": true,
+   "section_ok": true,
+   "teacher_ok": true,
+   "same_intent_as_first_turn": true,
+   "chart_within_seen_chars": true
+  }
+ },
+ {
+  "n": 4,
+  "question": "How is Engineering Design (4) doing?",
+  "follow_up": "And as a pie?",
+  "names_standard": false,
+  "detector": "pie",
+  "answer_chars": 198,
+  "answer_has_chart": false,
+  "plain_answer": {
+   "intent": "section_summary",
+   "section": "Engineering Design (4)",
+   "teacher": null,
+   "code": null,
+   "class_intent": true,
+   "section_ok": true,
+   "teacher_ok": true,
+   "same_intent_as_first_turn": true,
+   "chart_within_seen_chars": false
+  },
+  "answer_with_chart": {
+   "intent": "section_summary",
+   "section": "Engineering Design (4)",
+   "teacher": null,
+   "code": null,
+   "class_intent": true,
+   "section_ok": true,
+   "teacher_ok": true,
+   "same_intent_as_first_turn": true,
+   "chart_within_seen_chars": true
+  }
+ },
+ {
+  "n": 5,
+  "question": "What should I reteach in Algebra 1 (3) with Smith0010?",
+  "follow_up": "Visualize that as a pie chart.",
+  "names_standard": false,
+  "detector": "pie",
+  "answer_chars": 4319,
+  "answer_has_chart": false,
+  "plain_answer": {
+   "intent": "unsupported",
+   "section": "Algebra 1 (3)",
+   "teacher": "Smith0010",
+   "code": null,
+   "class_intent": false,
+   "section_ok": true,
+   "teacher_ok": true,
+   "same_intent_as_first_turn": false,
+   "chart_within_seen_chars": false
+  },
+  "answer_with_chart": {
+   "intent": "reteach",
+   "section": "Algebra 1 (3)",
+   "teacher": "Smith0010",
+   "code": null,
+   "class_intent": true,
+   "section_ok": true,
+   "teacher_ok": true,
+   "same_intent_as_first_turn": true,
+   "chart_within_seen_chars": true
+  }
+ },
+ {
+  "n": 6,
+  "question": "What should I reteach in Physics (5)?",
+  "follow_up": "Draw that as a pie chart.",
+  "names_standard": false,
+  "detector": "pie",
+  "answer_chars": 176,
+  "answer_has_chart": false,
+  "plain_answer": {
+   "intent": "unsupported",
+   "section": "Physics (5)",
+   "teacher": null,
+   "code": null,
+   "class_intent": false,
+   "section_ok": true,
+   "teacher_ok": true,
+   "same_intent_as_first_turn": false,
+   "chart_within_seen_chars": false
+  },
+  "answer_with_chart": {
+   "intent": "chat",
+   "section": "Physics (5)",
+   "teacher": null,
+   "code": null,
+   "class_intent": false,
+   "section_ok": true,
+   "teacher_ok": true,
+   "same_intent_as_first_turn": false,
+   "chart_within_seen_chars": true
+  }
+ },
+ {
+  "n": 7,
+  "question": "Give me a summary of Algebra 1 (1) taught by Smith0001.",
+  "follow_up": "Draw a pie chart for each standard.",
+  "names_standard": false,
+  "detector": "pie",
+  "answer_chars": 5489,
+  "answer_has_chart": false,
+  "plain_answer": {
+   "intent": "section_summary",
+   "section": "Algebra 1 (1)",
+   "teacher": "Smith0001",
+   "code": null,
+   "class_intent": true,
+   "section_ok": true,
+   "teacher_ok": true,
+   "same_intent_as_first_turn": true,
+   "chart_within_seen_chars": false
+  },
+  "answer_with_chart": {
+   "intent": "section_summary",
+   "section": "Algebra 1 (1)",
+   "teacher": "Smith0001",
+   "code": null,
+   "class_intent": true,
+   "section_ok": true,
+   "teacher_ok": true,
+   "same_intent_as_first_turn": true,
+   "chart_within_seen_chars": true
+  }
+ },
+ {
+  "n": 8,
+  "question": "How is Algebra 1 (3) with Smith0010 doing?",
+  "follow_up": "Pie chart for S.ID.B.6 please.",
+  "names_standard": true,
+  "detector": "pie",
+  "answer_chars": 4592,
+  "answer_has_chart": false,
+  "plain_answer": {
+   "intent": "lookup",
+   "section": null,
+   "teacher": null,
+   "code": "S.ID.B.6",
+   "class_intent": false,
+   "section_ok": false,
+   "teacher_ok": false,
+   "same_intent_as_first_turn": false,
+   "chart_within_seen_chars": false
+  },
+  "answer_with_chart": {
+   "intent": "lookup",
+   "section": null,
+   "teacher": null,
+   "code": "S.ID.B.6",
+   "class_intent": false,
+   "section_ok": false,
+   "teacher_ok": false,
+   "same_intent_as_first_turn": false,
+   "chart_within_seen_chars": true
+  }
+ },
+ {
+  "n": 9,
+  "question": "How is Algebra 1 (1) with Smith0001 doing?",
+  "follow_up": "Pie chart for A.REI.B.3 please.",
+  "names_standard": true,
+  "detector": "pie",
+  "answer_chars": 4454,
+  "answer_has_chart": false,
+  "plain_answer": {
+   "intent": "lookup",
+   "section": null,
+   "teacher": null,
+   "code": "A.REI.B.3",
+   "class_intent": false,
+   "section_ok": false,
+   "teacher_ok": false,
+   "same_intent_as_first_turn": false,
+   "chart_within_seen_chars": false
+  },
+  "answer_with_chart": {
+   "intent": "lookup",
+   "section": null,
+   "teacher": null,
+   "code": "A.REI.B.3",
+   "class_intent": false,
+   "section_ok": false,
+   "teacher_ok": false,
+   "same_intent_as_first_turn": false,
+   "chart_within_seen_chars": true
+  }
+ },
+ {
+  "n": 10,
+  "question": "How is Engineering Design (4) doing?",
+  "follow_up": "Show the bands for S.ID.B.6 as a pie chart.",
+  "names_standard": true,
+  "detector": "pie",
+  "answer_chars": 198,
+  "answer_has_chart": false,
+  "plain_answer": {
+   "intent": "unsupported",
+   "section": null,
+   "teacher": null,
+   "code": "S.ID.B.6",
+   "class_intent": false,
+   "section_ok": false,
+   "teacher_ok": true,
+   "same_intent_as_first_turn": false,
+   "chart_within_seen_chars": false
+  },
+  "answer_with_chart": {
+   "intent": "lookup",
+   "section": null,
+   "teacher": null,
+   "code": "S.ID.B.6",
+   "class_intent": false,
+   "section_ok": false,
+   "teacher_ok": true,
+   "same_intent_as_first_turn": false,
+   "chart_within_seen_chars": true
+  }
+ }
+]

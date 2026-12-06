@@ -113,3 +113,21 @@ def unavailable() -> str:
 
 def timed_out() -> str:
     return "This took too long and was stopped. Please try again with a more specific question."
+
+
+# --- charts (charts/chart-build-plan.md, section 5): fixed texts; no "<", ">" or backticks (markdown would swallow them)
+CHART_CAPTION = "Students by mastery band:"
+CHART_ONLY_CLASS = ("Pie charts are drawn for class questions only. Name the class and its teacher in the same "
+                    "question as the pie chart request.")
+CHART_ONLY_PIES = "Only pie charts of mastery bands are available for now, so this answer has no chart."
+CHART_CAPPED = "The first {n} standards are drawn. The rest are in the table below."
+CHART_NO_CITED_STANDARD = ("No pie chart: this answer does not cite a standard. Ask about a standard in this class, "
+                          "or name one in the question.")
+CHART_FAILED = "The chart could not be drawn. The numbers are in the table below."
+_CHART_CODE = re.compile(r"[^A-Za-z0-9 .()\-]")
+
+
+def chart_no_standard(code: str) -> str:
+    """The question named a standard the class has no reportable row for; the code is user text, so it is cut to plain characters."""
+    shown = " ".join(_CHART_CODE.sub("", code).split())[:40] or "that standard"
+    return f"No pie chart for {shown}: this class has no reportable data on that standard."

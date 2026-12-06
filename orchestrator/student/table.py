@@ -30,8 +30,12 @@ def _cell(text: str | None, cap: int = CELL_CHARS) -> str:
     return text or _DASH
 
 
-def _code(row: StudentRow) -> str:
+def code_of(row: StudentRow) -> str:
+    """The standard code as the table shows it; an earlier code reads "A.REI.3 (earlier code)". The pie chart uses it too."""
     return row.title.split(" — ")[0]
+
+
+_code = code_of
 
 
 def _after(row: StudentRow, start: str) -> str | None:

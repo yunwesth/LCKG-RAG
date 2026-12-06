@@ -9,11 +9,11 @@ from concurrent.futures import TimeoutError as FutureTimeout
 
 from langgraph.graph import END, START, StateGraph
 
-from common.errors import KGUnavailable, LLMUnavailable
+from common.errors import ConfigError, KGUnavailable, LLMUnavailable
 from common.protocols import ChatModel, Tracer, TurnMemory
 from common.settings import MemorySettings
 from common.tracing import NoopTracer
-from orchestrator import layout, messages, progress
+from orchestrator import charts, layout, messages, progress
 from orchestrator.chat import make_chat
 from orchestrator.followup import make_explain, make_followup_understand, make_recall_evidence
 from orchestrator.ports import KnowledgeTools
@@ -101,8 +101,12 @@ class Pipeline:
                  tracer: Tracer | None = None, model_name: str | None = None,
                  memory: TurnMemory | None = None, memory_settings: MemorySettings | None = None,
                  student: StudentData | None = None, student_rules: StudentRules | None = None,
-                 linker: KgLinker | None = None, chat_system: str | None = None, fold_details: bool = False) -> None:
+                 linker: KgLinker | None = None, chat_system: str | None = None, fold_details: bool = False, charts_enabled: bool = False,
+                 chart_max_pies: int = 9) -> None:
+        if charts_enabled and not fold_details:
+            raise ConfigError("ORCH_CHARTS=true needs ORCH_FOLD_DETAILS=true (the chart sits between the summary and the table)")
         self._model_name = model_name
+        self._charts, self._chart_max_pies = charts_enabled, chart_max_pies
         self._fold = fold_details  # answer layout "summary + one fold" (orchestrator/layout.py)
         # follow-ups need both a store and its limits; without them the pipeline behaves as before
         self._memory = memory if memory is not None and memory_settings is not None else None
@@ -151,6 +155,11 @@ class Pipeline:
             logger.error("pipeline failed: %s", type(exc).__name__)
             return refused(messages.refused())
         # the fold goes in BEFORE memory stores the reply: memory keys hash the reply the client echoes back
+        if self._charts:
+            try:
+                state = charts.attach(state, self._chart_max_pies)
+            except Exception as exc:  # noqa: BLE001 - a chart bug must not lose a verified answer; send it without a chart
+                logger.error("chart attach failed: %s", type(exc).__name__)
         if self._fold:
             try:
                 state = layout.fold(state)

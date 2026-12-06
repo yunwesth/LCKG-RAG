@@ -55,4 +55,4 @@ def build_pipeline() -> Pipeline:
                     memory=build_turn_memory(memory_settings()), memory_settings=memory_settings(),
                     student=student, student_rules=StudentRules.from_settings(students),
                     chat_system=system_prompt(orch.assistant_name, orch.assistant_maker),
-                    fold_details=orch.fold_details)
+                    fold_details=orch.fold_details, charts_enabled=orch.charts, chart_max_pies=orch.chart_max_pies)

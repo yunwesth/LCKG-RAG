@@ -153,3 +153,39 @@ def test_model_id_refuses_spaces_and_markup():
     for bad in ("NV AI", "<b>NVAI</b>", ""):
         with pytest.raises(ValidationError):
             cfg(ORCH_MODEL_ID=bad)
+
+
+class Spy(FakePipeline):
+    def __init__(self):
+        self.seen = None
+
+    def run(self, msgs):
+        self.seen = msgs
+        return super().run(msgs)
+
+
+CHART = "Students by mastery band:\n\n```vega-lite\n{\"mark\":\"arc\"}\n```"
+
+
+def test_charts_in_earlier_answers_do_not_count_and_are_not_sent_on():
+    spy = Spy()
+    old = "Summary.\n\n" + CHART + "\n\nTable."
+    body = {"messages": [{"role": "user", "content": "q"}, {"role": "assistant", "content": old},
+                         {"role": "user", "content": "next"}]}
+    assert make(spy).post("/v1/chat/completions", json=body).status_code == 200
+    assert spy.seen[1]["content"] == "Summary.\n\nTable."
+
+
+def test_chart_blocks_do_not_trigger_the_character_limit():
+    big = "Summary.\n\n" + ("Students by mastery band:\n\n```vega-lite\n" + "x" * 300 + "\n```\n\n") * 10
+    body = {"messages": [{"role": "user", "content": "q"}, {"role": "assistant", "content": big},
+                         {"role": "user", "content": "next"}]}
+    assert make().post("/v1/chat/completions", json=body).status_code == 200
+    assert make(Spy(), ORCH_MAX_CHARS=200).post("/v1/chat/completions", json=body).status_code == 200
+
+
+def test_a_chart_block_in_a_user_message_is_left_alone():
+    spy = Spy()
+    body = {"messages": [{"role": "user", "content": CHART}]}
+    make(spy).post("/v1/chat/completions", json=body)
+    assert spy.seen[0]["content"] == CHART

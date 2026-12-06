@@ -1,0 +1,86 @@
+[
+ {
+  "set": "pie requests",
+  "total": 34,
+  "ok": 34,
+  "wrong": []
+ },
+ {
+  "set": "other-chart requests (a 'pie' answer is a failure)",
+  "total": 18,
+  "ok": 18,
+  "wrong": []
+ },
+ {
+  "set": "eval set last questions (must be none)",
+  "total": 51,
+  "ok": 51,
+  "wrong": []
+ },
+ {
+  "set": "C1 student questions (must be none)",
+  "total": 15,
+  "ok": 15,
+  "wrong": []
+ },
+ {
+  "set": "C1 curriculum questions (must be none)",
+  "total": 10,
+  "ok": 10,
+  "wrong": []
+ },
+ {
+  "set": "curriculum sentences with chart words (must be none)",
+  "total": 25,
+  "ok": 25,
+  "wrong": []
+ },
+ {
+  "set": "second pass: new pie requests",
+  "total": 6,
+  "ok": 6,
+  "wrong": []
+ },
+ {
+  "set": "second pass: new curriculum sentences (must be none)",
+  "total": 6,
+  "ok": 6,
+  "wrong": []
+ },
+ {
+  "set": "third pass: new pie requests",
+  "total": 4,
+  "ok": 4,
+  "wrong": []
+ },
+ {
+  "set": "third pass: new curriculum sentences (must be none)",
+  "total": 5,
+  "ok": 5,
+  "wrong": []
+ },
+ {
+  "set": "fourth pass: requests that mention students",
+  "total": 16,
+  "ok": 16,
+  "wrong": []
+ },
+ {
+  "set": "fourth pass: questions and how-to (must be none)",
+  "total": 16,
+  "ok": 16,
+  "wrong": []
+ },
+ {
+  "set": "fifth pass (untouched): new pie requests",
+  "total": 8,
+  "ok": 8,
+  "wrong": []
+ },
+ {
+  "set": "fifth pass (untouched): new non-requests (must be none)",
+  "total": 8,
+  "ok": 8,
+  "wrong": []
+ }
+]

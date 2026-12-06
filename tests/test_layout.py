@@ -223,3 +223,19 @@ def test_kg_truncation_note_is_visible():
     s = layout.fold(kg_state(truncated=True))
     visible, inside = s.reply.split("\n\n<details>")[0], FOLD.search(s.reply).group(2)
     assert "Results were truncated" in visible and "Results were truncated" not in inside
+
+
+def test_chart_sits_between_the_summary_and_the_table_and_is_not_escaped():
+    parts = ReplyParts(summary="Summary <b>.", sources="Sources:\n[1] x", n_sources=1, table="| a |\n|---|\n| b |",
+                       chart='Students by mastery band:\n\n```vega-lite\n{"a":"b"}\n```')
+    s = State(messages=Q, status=Status.ANSWERED, reply="x", reply_parts=parts)
+    out = layout.fold(s).reply
+    assert out.index("Summary &lt;b&gt;.") < out.index("```vega-lite") < out.index("Lines cited above")
+    assert '{"a":"b"}' in out
+
+
+def test_no_chart_means_the_same_fold_as_before():
+    parts = ReplyParts(summary="S.", sources="Sources:\n[1] x", n_sources=1)
+    s = State(messages=Q, status=Status.ANSWERED, reply="x", reply_parts=parts)
+    assert layout.fold(s).reply == layout.fold(s.model_copy(update={"reply_parts": parts.model_copy(update={"chart": None})})).reply
+    assert "vega-lite" not in layout.fold(s).reply

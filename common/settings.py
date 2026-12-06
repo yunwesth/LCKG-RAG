@@ -77,6 +77,10 @@ class OrchestratorSettings(BaseSettings):
     # answer layout "summary + one fold" (branding/answer-fold-plan.md): notes, tables and sources go into one
     # collapsed block; off = the reply is exactly as Verify wrote it
     fold_details: bool = Field(False, validation_alias="ORCH_FOLD_DETAILS")
+    # pie charts of the mastery bands in class answers, drawn only when the teacher asks (charts/chart-build-plan.md);
+    # needs the fold (the chart sits between the summary and the table)
+    charts: bool = Field(False, validation_alias="ORCH_CHARTS")
+    chart_max_pies: int = Field(9, ge=1, le=15, validation_alias="ORCH_CHART_MAX_PIES")
 
 
 class MemorySettings(BaseSettings):

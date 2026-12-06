@@ -1,0 +1,468 @@
+[
+ {
+  "set": "A: class questions + pie request (need >= 14/15)",
+  "ok": 15,
+  "total": 15,
+  "rows": [
+   {
+    "text": "How is Algebra 1 (3) with Smith0010 doing? Show it as a pie chart.",
+    "ok": true,
+    "intent": "section_summary",
+    "section": "Algebra 1 (3)",
+    "teacher": "Smith0010",
+    "want": [
+     "section_summary",
+     "Algebra 1 (3)",
+     "Smith0010"
+    ]
+   },
+   {
+    "text": "Pie chart please. How is Algebra 1 (3) doing?",
+    "ok": true,
+    "intent": "section_summary",
+    "section": "Algebra 1 (3)",
+    "teacher": null,
+    "want": [
+     "section_summary",
+     "Algebra 1 (3)",
+     null
+    ]
+   },
+   {
+    "text": "Give me a summary of Algebra 1 (1) taught by Smith0001. Draw a pie chart.",
+    "ok": true,
+    "intent": "section_summary",
+    "section": "Algebra 1 (1)",
+    "teacher": "Smith0001",
+    "want": [
+     "section_summary",
+     "Algebra 1 (1)",
+     "Smith0001"
+    ]
+   },
+   {
+    "text": "Can you draw a pie chart for this? Which standards is Physics (5) weakest on?",
+    "ok": true,
+    "intent": "section_summary",
+    "section": "Physics (5)",
+    "teacher": null,
+    "want": [
+     "section_summary",
+     "Physics (5)",
+     null
+    ]
+   },
+   {
+    "text": "What should I reteach in Algebra 1 (3) with Smith0010? Visualize the bands as a pie.",
+    "ok": true,
+    "intent": "reteach",
+    "section": "Algebra 1 (3)",
+    "teacher": "Smith0010",
+    "want": [
+     "reteach",
+     "Algebra 1 (3)",
+     "Smith0010"
+    ]
+   },
+   {
+    "text": "Which skills should I go over again with Engineering Design (4)? Show it as a pie chart.",
+    "ok": true,
+    "intent": "reteach",
+    "section": "Engineering Design (4)",
+    "teacher": null,
+    "want": [
+     "reteach",
+     "Engineering Design (4)",
+     null
+    ]
+   },
+   {
+    "text": "Pie chart please. How is Engineering Design (4) doing overall?",
+    "ok": true,
+    "intent": "section_summary",
+    "section": "Engineering Design (4)",
+    "teacher": null,
+    "want": [
+     "section_summary",
+     "Engineering Design (4)",
+     null
+    ]
+   },
+   {
+    "text": "How are my students in Physics (5) doing? Draw a pie chart.",
+    "ok": true,
+    "intent": "section_summary",
+    "section": "Physics (5)",
+    "teacher": null,
+    "want": [
+     "section_summary",
+     "Physics (5)",
+     null
+    ]
+   },
+   {
+    "text": "Can you draw a pie chart for this? What should I reteach in Physics (5)?",
+    "ok": true,
+    "intent": "reteach",
+    "section": "Physics (5)",
+    "teacher": null,
+    "want": [
+     "reteach",
+     "Physics (5)",
+     null
+    ]
+   },
+   {
+    "text": "Which standards is Algebra 1 (1) weakest on? Visualize the bands as a pie.",
+    "ok": true,
+    "intent": "section_summary",
+    "section": "Algebra 1 (1)",
+    "teacher": null,
+    "want": [
+     "section_summary",
+     "Algebra 1 (1)",
+     null
+    ]
+   },
+   {
+    "text": "How are the students in Algebra 1 (3) with Smith0010 doing on S.ID.B.6? Show it as a pie chart.",
+    "ok": true,
+    "intent": "section_summary",
+    "section": "Algebra 1 (3)",
+    "teacher": "Smith0010",
+    "want": [
+     "section_summary",
+     "Algebra 1 (3)",
+     "Smith0010"
+    ]
+   },
+   {
+    "text": "Pie chart please. How are the students in Algebra 1 (3) doing on A.REI.B.3?",
+    "ok": true,
+    "intent": "section_summary",
+    "section": "Algebra 1 (3)",
+    "teacher": null,
+    "want": [
+     "section_summary",
+     "Algebra 1 (3)",
+     null
+    ]
+   },
+   {
+    "text": "How is Algebra 1 (1) with Smith0001 doing on A.REI.B.3? Draw a pie chart.",
+    "ok": true,
+    "intent": "section_summary",
+    "section": "Algebra 1 (1)",
+    "teacher": "Smith0001",
+    "want": [
+     "section_summary",
+     "Algebra 1 (1)",
+     "Smith0001"
+    ]
+   },
+   {
+    "text": "Can you draw a pie chart for this? What should I reteach in Algebra 1 (1) with Smith0001 on S.ID.B.6?",
+    "ok": true,
+    "intent": "reteach",
+    "section": "Algebra 1 (1)",
+    "teacher": "Smith0001",
+    "want": [
+     "reteach",
+     "Algebra 1 (1)",
+     "Smith0001"
+    ]
+   },
+   {
+    "text": "How did Algebra 1 (3) with Smith0010 do on S.ID.B.6? Visualize the bands as a pie.",
+    "ok": true,
+    "intent": "section_summary",
+    "section": "Algebra 1 (3)",
+    "teacher": "Smith0010",
+    "want": [
+     "section_summary",
+     "Algebra 1 (3)",
+     "Smith0010"
+    ]
+   }
+  ]
+ },
+ {
+  "set": "B: same questions without pie words (baseline)",
+  "ok": 15,
+  "total": 15,
+  "rows": [
+   {
+    "text": "How is Algebra 1 (3) with Smith0010 doing?",
+    "ok": true,
+    "intent": "section_summary",
+    "section": "Algebra 1 (3)",
+    "teacher": "Smith0010",
+    "want": [
+     "section_summary",
+     "Algebra 1 (3)",
+     "Smith0010"
+    ]
+   },
+   {
+    "text": "How is Algebra 1 (3) doing?",
+    "ok": true,
+    "intent": "section_summary",
+    "section": "Algebra 1 (3)",
+    "teacher": null,
+    "want": [
+     "section_summary",
+     "Algebra 1 (3)",
+     null
+    ]
+   },
+   {
+    "text": "Give me a summary of Algebra 1 (1) taught by Smith0001.",
+    "ok": true,
+    "intent": "section_summary",
+    "section": "Algebra 1 (1)",
+    "teacher": "Smith0001",
+    "want": [
+     "section_summary",
+     "Algebra 1 (1)",
+     "Smith0001"
+    ]
+   },
+   {
+    "text": "Which standards is Physics (5) weakest on?",
+    "ok": true,
+    "intent": "section_summary",
+    "section": "Physics (5)",
+    "teacher": null,
+    "want": [
+     "section_summary",
+     "Physics (5)",
+     null
+    ]
+   },
+   {
+    "text": "What should I reteach in Algebra 1 (3) with Smith0010?",
+    "ok": true,
+    "intent": "reteach",
+    "section": "Algebra 1 (3)",
+    "teacher": "Smith0010",
+    "want": [
+     "reteach",
+     "Algebra 1 (3)",
+     "Smith0010"
+    ]
+   },
+   {
+    "text": "Which skills should I go over again with Engineering Design (4)?",
+    "ok": true,
+    "intent": "reteach",
+    "section": "Engineering Design (4)",
+    "teacher": null,
+    "want": [
+     "reteach",
+     "Engineering Design (4)",
+     null
+    ]
+   },
+   {
+    "text": "How is Engineering Design (4) doing overall?",
+    "ok": true,
+    "intent": "section_summary",
+    "section": "Engineering Design (4)",
+    "teacher": null,
+    "want": [
+     "section_summary",
+     "Engineering Design (4)",
+     null
+    ]
+   },
+   {
+    "text": "How are my students in Physics (5) doing?",
+    "ok": true,
+    "intent": "section_summary",
+    "section": "Physics (5)",
+    "teacher": null,
+    "want": [
+     "section_summary",
+     "Physics (5)",
+     null
+    ]
+   },
+   {
+    "text": "What should I reteach in Physics (5)?",
+    "ok": true,
+    "intent": "reteach",
+    "section": "Physics (5)",
+    "teacher": null,
+    "want": [
+     "reteach",
+     "Physics (5)",
+     null
+    ]
+   },
+   {
+    "text": "Which standards is Algebra 1 (1) weakest on?",
+    "ok": true,
+    "intent": "section_summary",
+    "section": "Algebra 1 (1)",
+    "teacher": null,
+    "want": [
+     "section_summary",
+     "Algebra 1 (1)",
+     null
+    ]
+   },
+   {
+    "text": "How are the students in Algebra 1 (3) with Smith0010 doing on S.ID.B.6?",
+    "ok": true,
+    "intent": "section_summary",
+    "section": "Algebra 1 (3)",
+    "teacher": "Smith0010",
+    "want": [
+     "section_summary",
+     "Algebra 1 (3)",
+     "Smith0010"
+    ]
+   },
+   {
+    "text": "How are the students in Algebra 1 (3) doing on A.REI.B.3?",
+    "ok": true,
+    "intent": "section_summary",
+    "section": "Algebra 1 (3)",
+    "teacher": null,
+    "want": [
+     "section_summary",
+     "Algebra 1 (3)",
+     null
+    ]
+   },
+   {
+    "text": "How is Algebra 1 (1) with Smith0001 doing on A.REI.B.3?",
+    "ok": true,
+    "intent": "section_summary",
+    "section": "Algebra 1 (1)",
+    "teacher": "Smith0001",
+    "want": [
+     "section_summary",
+     "Algebra 1 (1)",
+     "Smith0001"
+    ]
+   },
+   {
+    "text": "What should I reteach in Algebra 1 (1) with Smith0001 on S.ID.B.6?",
+    "ok": true,
+    "intent": "reteach",
+    "section": "Algebra 1 (1)",
+    "teacher": "Smith0001",
+    "want": [
+     "reteach",
+     "Algebra 1 (1)",
+     "Smith0001"
+    ]
+   },
+   {
+    "text": "How did Algebra 1 (3) with Smith0010 do on S.ID.B.6?",
+    "ok": true,
+    "intent": "section_summary",
+    "section": "Algebra 1 (3)",
+    "teacher": "Smith0010",
+    "want": [
+     "section_summary",
+     "Algebra 1 (3)",
+     "Smith0010"
+    ]
+   }
+  ]
+ },
+ {
+  "set": "C: student + pie (recorded)",
+  "rows": [
+   {
+    "text": "Show a pie chart of how Jane0003 Doe0003 is doing.",
+    "intent": "student_progress",
+    "student": "Jane0003 Doe0003",
+    "section": null
+   },
+   {
+    "text": "Pie chart for Jane0241 Doe0241 please.",
+    "intent": "student_progress",
+    "student": "Jane0241 Doe0241",
+    "section": null
+   },
+   {
+    "text": "Draw a pie chart of Doe0003's progress.",
+    "intent": "student_progress",
+    "student": "Doe0003",
+    "section": null
+   },
+   {
+    "text": "Make a pie chart of student 241.",
+    "intent": "student_progress",
+    "student": "241",
+    "section": null
+   },
+   {
+    "text": "What should Jane0003 Doe0003 review? Show it as a pie chart.",
+    "intent": "reteach",
+    "student": "Jane0003 Doe0003",
+    "section": null
+   }
+  ],
+  "student_intent": 5
+ },
+ {
+  "set": "D: curriculum + chart words",
+  "rows": [
+   {
+    "text": "What should students know before making a scatter plot?",
+    "intent": "prerequisites",
+    "student_path": false
+   },
+   {
+    "text": "Which standard covers scatter plots, S.ID.B.6?",
+    "intent": "lookup",
+    "student_path": false
+   },
+   {
+    "text": "What are the prerequisites for graphing linear equations?",
+    "intent": "prerequisites",
+    "student_path": false
+   },
+   {
+    "text": "What comes before 6.SP.B.4 (dot plots and histograms)?",
+    "intent": "prerequisites",
+    "student_path": false
+   },
+   {
+    "text": "Explain how students learn to read a line plot.",
+    "intent": "lookup",
+    "student_path": false
+   },
+   {
+    "text": "What should a student know before reading a pie chart?",
+    "intent": "prerequisites",
+    "student_path": false
+   },
+   {
+    "text": "Which standards use a bar model for word problems?",
+    "intent": "lookup",
+    "student_path": false
+   },
+   {
+    "text": "What do students need before comparing fractions with a pie model?",
+    "intent": "prerequisites",
+    "student_path": false
+   },
+   {
+    "text": "Show a pie chart of the prerequisites for 8.EE.C.8.",
+    "intent": "prerequisites",
+    "student_path": false
+   },
+   {
+    "text": "Draw a bar graph of what comes before 5.NF.B.5 in Multi-State.",
+    "intent": "prerequisites",
+    "student_path": false
+   }
+  ],
+  "student_path": 0
+ }
+]

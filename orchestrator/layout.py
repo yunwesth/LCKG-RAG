@@ -37,7 +37,8 @@ def fold(state: State) -> State:
                 break
     # the cited-rows table (student answers) is written by code with safe cells: shown as is, so it renders
     table = [f"{CAPTION}\n\n{p.table}"] if p.table else []
-    visible = [*p.lead, _shown(p.summary), *table, *([step] if step else [])]
+    chart = [p.chart] if p.chart else []   # the block is written by code (orchestrator/student/chart.py): shown as is
+    visible = [*p.lead, _shown(p.summary), *chart, *table, *([step] if step else [])]
     inside = "\n\n".join(_shown(x) for x in (*details, p.sources) if x)
     block = f"{FOLD_OPEN}{p.n_sources})</summary>\n\n{inside}\n\n</details>"
     return state.model_copy(update={"reply": "\n\n".join(visible) + "\n\n" + block})

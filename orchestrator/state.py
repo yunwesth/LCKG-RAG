@@ -112,6 +112,7 @@ class ReplyParts(BaseModel):
     sources: str                                      # "Sources:" block (and the student data line)
     n_sources: int
     table: str | None = None          # student answers: the cited rows as a table, shown under the summary
+    chart: str | None = None          # class answers, on request: the caption and the Vega-Lite block (orchestrator/charts.py)
 
 
 class State(BaseModel):

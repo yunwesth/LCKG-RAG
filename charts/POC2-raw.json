@@ -1,0 +1,46 @@
+{
+ "sections": 230,
+ "rows_checked": 1270,
+ "a_mismatches": 0,
+ "a_problems": [],
+ "b_classes": [
+  {
+   "section": 22,
+   "pies": 7
+  },
+  {
+   "section": 24,
+   "pies": 7
+  },
+  {
+   "section": 25,
+   "pies": 7
+  },
+  {
+   "section": 26,
+   "pies": 7
+  },
+  {
+   "section": 27,
+   "pies": 7
+  }
+ ],
+ "b_mismatches": 0,
+ "hidden_standards": 0,
+ "hidden_standards_with_pie": 0,
+ "classes_under_minimum": 0,
+ "sizes": {
+  "1": {
+   "separate_blocks_chars": 667,
+   "one_facet_chars": 815
+  },
+  "3": {
+   "separate_blocks_chars": 2007,
+   "one_facet_chars": 1260
+  },
+  "6": {
+   "separate_blocks_chars": 4017,
+   "one_facet_chars": 1938
+  }
+ }
+}

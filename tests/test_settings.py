@@ -23,3 +23,18 @@ def test_models_come_from_config_not_code(monkeypatch):
     monkeypatch.setenv("OLLAMA_EMBED_MODEL", "embed-y")
     s = OllamaSettings(_env_file=None)
     assert (s.chat_model, s.embed_model) == ("chat-x", "embed-y")
+
+
+def test_chart_settings_default_off_and_are_bounded(monkeypatch):
+    import pytest
+    from pydantic import ValidationError
+
+    from common.settings import OrchestratorSettings
+    for var in ("ORCH_CHARTS", "ORCH_CHART_MAX_PIES"):
+        monkeypatch.delenv(var, raising=False)
+    s = OrchestratorSettings(_env_file=None)
+    assert s.charts is False and s.chart_max_pies == 9
+    assert OrchestratorSettings(_env_file=None, ORCH_CHARTS=True, ORCH_CHART_MAX_PIES=3).chart_max_pies == 3
+    for bad in (0, 16):
+        with pytest.raises(ValidationError):
+            OrchestratorSettings(_env_file=None, ORCH_CHART_MAX_PIES=bad)

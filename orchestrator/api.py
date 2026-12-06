@@ -25,6 +25,7 @@ from pydantic import BaseModel, Field
 
 from common.settings import OrchestratorSettings, orchestrator_settings
 from orchestrator.audit import render_audit, strip_audit
+from orchestrator.charts import strip_blocks
 from orchestrator.progress import strip_reasoning
 from orchestrator.state import State
 
@@ -136,7 +137,7 @@ def create_app(pipeline: Runner, settings: OrchestratorSettings | None = None) -
     def prepare(req: ChatRequest) -> list[dict[str, str]]:
         if len(req.messages) > cfg.max_messages:
             raise ApiFailure(413, f"too many messages (limit {cfg.max_messages})", "too_many_messages")
-        msgs = [{"role": m.role, "content": strip_reasoning(strip_audit(m.text())) if m.role == "assistant" else m.text()}
+        msgs = [{"role": m.role, "content": strip_blocks(strip_reasoning(strip_audit(m.text()))) if m.role == "assistant" else m.text()}
                 for m in req.messages]
         if sum(len(m["content"]) for m in msgs) > cfg.max_chars:
             raise ApiFailure(413, f"conversation too long (limit {cfg.max_chars} characters)", "context_too_long")
