@@ -244,3 +244,43 @@ def test_reteach_skips_a_small_standard_even_if_it_is_the_weakest():
     assert "Quiz 1, question 1" in titles and "Quiz 1, question 2" not in titles   # answered by only 3 students
     assert "1 standard with fewer than 5 scored students is not shown." in a.notes
     assert "Questions answered by fewer than 5 students are not shown." in a.notes
+
+
+# falsification S1 (R1): the bare-domain filter blanked standard codes such as G.CO.B.6 ("word.co")
+@pytest.mark.parametrize("code", ["G.CO.B.6", "G.CO.A.1", "G.IO.A.1", "F.ME.C.3", "S.APP.B.1", "HSG.CO.D.12"])
+def test_plain_data_keeps_standard_codes_that_look_like_domains(code):
+    assert ev.plain_data(code, 40) == code
+    assert ev.plain_data(f"{code} — Geometry", 80) == f"{code} — Geometry"
+
+
+@pytest.mark.parametrize("bad", ["x.co", "evil.com/path", "evil.co.uk", "https://x.co", "www.x.com", "javascript:alert(1)",
+                                 "see evil.io now"])
+def test_plain_data_still_removes_real_links(bad):
+    clean = ev.plain_data(bad, 80)
+    for piece in ("x.co", "evil", "http", "www", "javascript"):
+        assert piece not in clean, (bad, clean)
+
+
+# owner decision 1 (2026-12-05, security review of F1): only a whole standard code written in capitals skips the
+# bare-domain filter; a host with a digit label ("evil.com.9") was let through by the first F1 lookahead
+@pytest.mark.parametrize("bad", ["evil.com.9", "evil.net.a1.ru", "site.org.2024", "see evil.com.9 now", "foo.org.2",
+                                 "example.org.B.1", "evil.co.b6"])
+def test_plain_data_removes_hosts_with_a_digit_label(bad):
+    clean = ev.plain_data(bad, 80)
+    for piece in ("evil", "site", "foo", "example"):
+        assert piece not in clean, (bad, clean)
+
+
+@pytest.mark.parametrize("text", ["G.CO.B.6,", "(G.CO.B.6)", "G.CO.B.6.", "HS-ETS1-2", "6.1.12.GEOGI.12.A", "F.IF.C.7.B"])
+def test_plain_data_keeps_codes_next_to_punctuation(text):
+    assert ev.plain_data(text, 40) == text
+
+
+# reviews of decision 1: a code-shaped host in capitals is still a host; in a code the domain-like part is followed by
+# a cluster letter and a number (G.CO.B.6; the only such codes in the data are G.CO.A.1 and G.CO.B.6)
+@pytest.mark.parametrize("bad", ["EVIL.COM.9", "EVIL.CO.9", "EVIL-X.IO.9", "(EVIL.COM.9)", "G.CO.A.1.COM", "G.CO.A.1.COM.9",
+                                 "A.B.IO.2"])
+def test_plain_data_removes_hosts_in_capitals(bad):
+    clean = ev.plain_data(bad, 80)
+    assert not any(t in clean for t in ("EVIL", "COM", "IO")), (bad, clean)
+

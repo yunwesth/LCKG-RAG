@@ -13,6 +13,7 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
 from orchestrator.sanitize import defang
+from orchestrator.student import claims
 from orchestrator.student.messages import class_label, student_label
 from orchestrator.student.models import Analytics, PathPoint, StudentRow, StudentRules
 from student_tools.models import (
@@ -37,13 +38,30 @@ ANSWER_CHARS = 20    # a stored wrong answer (free text in real data)
 # images and markdown/HTML control characters are removed (security review H1)
 _URLISH = re.compile(r"\S*(?:://|www\.|//)\S*|\b(?:data|javascript):\S*|\b[\w-]+\.(?:com|net|org|io|edu|gov|ly|co|me|app|dev)\b\S*",
                      re.IGNORECASE)
+_TRAILING = ".,;:!?)"
+# in a code a domain-like part is followed by a cluster letter and a number (G.CO.B.6); "EVIL.COM.9", "G.CO.A.1.COM"
+# are hosts in capitals (security review of decision 1)
+_TLD_OUTSIDE_CODE = re.compile(r"(?:^|[.\-])(?:COM|NET|ORG|IO|EDU|GOV|LY|CO|ME|APP|DEV)(?=[.\-]|$)(?![.\-][A-Z]+[.\-]\d)")
+
+
+def is_code_token(token: str) -> bool:
+    """A whole standard code written in capitals (G.CO.B.6, HS-ETS1-2, 6.1.12.GEOGI.12.A), punctuation after it
+    allowed. Such a token is never a link, although "G.CO" looks like a domain (falsification S1); "evil.com.9" is
+    code-shaped but has lower-case letters (owner decision 1, 2026-12-05). All 121 codes in the data are capitals."""
+    core = token.rstrip(_TRAILING)
+    return (bool(claims.CODE.fullmatch(core)) and not any(c.islower() for c in core)
+            and not _TLD_OUTSIDE_CODE.search(core))
+
+
+def _unlink(m: re.Match[str]) -> str:
+    return m.group(0) if is_code_token(m.group(0)) else " "
 _MARKUP = re.compile(r"[\[\]!*_`<>|#\\~{}]")
 
 
 def plain_data(text: str | None, cap: int) -> str:
     """Any text that came from the database, made safe to show and to put in a prompt: one line, no URL-like
     text, no markdown or HTML control characters, at most `cap` characters. Parentheses stay ("Algebra 1 (3)")."""
-    flat = _MARKUP.sub(" ", _URLISH.sub(" ", " ".join((text or "").split())))
+    flat = _MARKUP.sub(" ", _URLISH.sub(_unlink, " ".join((text or "").split())))
     return " ".join(flat.split())[:cap].rstrip()
 
 
@@ -281,6 +299,21 @@ def _common_notes(current: Snapshot, rules: StudentRules, shown: Sequence[Standa
 
 
 # --- builders: one per intent (a new question type adds a builder, not an edit) ----------------------
+def _reteach_order(rows: Sequence[StudentRow], label: str) -> str:
+    """Owner 2026-12-05 (A): which standard sits on which line, in the order to reteach. Without it the model put [1]
+    (the class) after one standard and gave "this standard" the next line's numbers (C3, 5 of 10 class reteach)."""
+    listed = [r for r in rows if r.kind in ("standard", "trend")]
+    codes = [r.title.split(" — ")[0] for r in listed]
+    names = []
+    for r, code in zip(listed, codes, strict=True):
+        if r.title.endswith("(earlier code)"):          # the twin of a new code: same standard (rag review)
+            code += " (earlier code)"
+        elif codes.count(code) > 1 and r.facts:         # one standard in two of a student's classes (python review)
+            code += f" in {r.facts[0].split(', teacher')[0]}"
+        names.append(f"{code} [{r.ref}]")
+    return f"standards to reteach, {label}: {', '.join(names)}"
+
+
 def _weakest_classes(summary: SectionSummary) -> list[StandardScores]:
     return sorted(summary.standards, key=lambda s: (mean(s.scores), s.code))
 
@@ -347,6 +380,7 @@ def build_section_reteach(intent: str, section: SectionMatch, summary: SectionSu
             row.notes.append("no question on it was missed in this class")
         rows.append(row)
         rows += [_question_row(len(rows) + 1 + i, prefix, s.code, q, question_facts(q)) for i, q in enumerate(items)]
+    rows[0].facts.append(_reteach_order(rows, "weakest first"))
     notes = [*_common_notes(current, rules, weakest, 0, summary.truncated), NO_QUESTION_TEXT]
     if small:
         notes.append(_small_standards_note(small, rules))
@@ -375,6 +409,7 @@ def build_student_reteach(intent: str, student: StudentMatch, trend: StudentTren
     for t, items in questions:
         rows += [_question_row(len(rows) + 1 + i, f"{prefix}/section:{t.section_id}", t.code, q,
                                student_question_facts(q), share=False) for i, q in enumerate(items)]
+    rows[0].facts.append(_reteach_order(rows, "lowest latest score first"))
     notes = [*_common_notes(current, rules, weakest, 0, trend.truncated), NO_QUESTION_TEXT]
     return Analytics(intent=intent, student=student, snapshot=current, rows=rows, notes=notes, truncated=trend.truncated)
 

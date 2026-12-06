@@ -30,8 +30,8 @@ _WORD_NUMBER = re.compile(r"\b(?:eleven|twelve|thirteen|fourteen|fifteen|sixteen
                           r"twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|percent)\b",
                           re.IGNORECASE)
 # links and markup: the draft is plain prose, so any of these is refused (security review M3)
-_MARKUP = re.compile(r"\]\(|!\[|<|>|//|\bdata:|\bjavascript:|\b[\w-]+\.(?:com|net|org|io|edu|gov|ly|co|me|app|dev)\b",
-                     re.IGNORECASE)
+_MARKUP = re.compile(r"\]\(|!\[|<|>|//|\bdata:|\bjavascript:", re.IGNORECASE)
+_DOMAIN = re.compile(r"\b[\w-]+\.(?:com|net|org|io|edu|gov|ly|co|me|app|dev)\b", re.IGNORECASE)
 _ARROW = re.compile(r"\s->\s")                                # copied from a trend line: allowed
 _PER_PERIOD = re.compile(r"\bthis (?:marking period|period|quarter|semester|term)\b", re.IGNORECASE)
 # "U.S. History II" is not a sentence end; "the key is B." is (python review round 3)
@@ -56,6 +56,14 @@ def number_tokens(text: str) -> set[str]:
     Jane0003 or MP2, and citations are removed first."""
     text = _NAMEISH.sub(" ", _CODE.sub(" ", _REF.sub(" ", _norm(text))))
     return set(_NUMBER.findall(text))
+
+
+def has_link_or_markup(text: str) -> bool:
+    """Markup, or a bare domain that is not part of a whole standard code in capitals: "G.CO.B.6" is a code
+    (falsification S1), "evil.com.9" and "site.com.B.6" are hosts (owner decision 1, 2026-12-05)."""
+    if _MARKUP.search(text):
+        return True
+    return any(not ev.is_code_token(text[m.start():].split(maxsplit=1)[0]) for m in _DOMAIN.finditer(text))
 
 
 def _sentences(draft: str) -> list[str]:
@@ -114,7 +122,7 @@ def _check(a: Analytics, draft: str) -> str | None:
         return "failed: a citation points at no row"
     if "<think" in draft or "</think" in draft:
         return "failed: leftover model reasoning"
-    if _URL.search(draft) or _MARKUP.search(_ARROW.sub(" ", draft)):
+    if _URL.search(draft) or has_link_or_markup(_ARROW.sub(" ", draft)):
         return "failed: the model text contains a link or markup"
     if _PER_PERIOD.search(draft):
         return "failed: scores are cumulative, but the text speaks of one period"

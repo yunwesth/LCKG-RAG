@@ -16,7 +16,10 @@ How to answer:
 - Three to six sentences of plain prose. Never write a table, a list or headings: the system already adds a table of
   every number below your text.
 - First sentence: answer the question directly and cite [1].
+- [1] is the class or the student, never a standard: put [1] after the class or student name only.
 - Name at most four standards or questions, the ones that matter most, by their code, and cite their line, like [2].
+  Cite a standard or a question only with its own line and the numbers under it; 'this standard' means the one you
+  named last. If a 'standards to reteach' line is present, start with its first standard.
 - Copy every number exactly as written in the evidence, including the % sign and the decimal. Never compute, round,
   add, subtract or combine numbers, and never write a number that is not in the evidence. Fewer numbers are better.
 - Write a date exactly as the evidence writes it, for example 2027-01-29; never spell it out as words.
@@ -42,7 +45,7 @@ def make_synthesize_student(chat: ChatModel):
         prompt = [
             {"role": "system", "content": SYSTEM},
             {"role": "user", "content": f"<question>\n{question}\n</question>\n<evidence>\n{ev.render_evidence(a)}\n"
-                                        "</evidence>\nIn your first sentence, answer the question and put [1] after it."},
+                                        "</evidence>\nIn your first sentence, answer the question and put [1] after the class or student name."},
         ]
         draft = clean_draft(chat.chat(prompt))
         return {"draft": draft, "preamble": ev.render_notes(a), "appendix": ev.render_table(a), "prompt": prompt}

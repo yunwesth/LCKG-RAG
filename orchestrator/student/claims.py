@@ -17,6 +17,7 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 from decimal import Decimal
+from functools import lru_cache
 from typing import NamedTuple
 
 from orchestrator.student.models import StudentRow
@@ -57,6 +58,27 @@ _BAND_PUTS = re.compile(_PCT + r"\s+(?:puts|places)\s+(?:it|her|him|them|the\s+c
                         + _BAND, _I)
 _BAND_COUNT = re.compile(r"(?<![\d.%])(?<!of\s)\b(\d+)\s+(?:students?\s+)?(?:are\s+|were\s+|is\s+|have\s+|has\s+)?"
                          r"(?:still\s+)?(?:in\s+the\s+)?(mastered|near|not yet)(?![\w-])", _I)
+# falsification F3: a quoted band word ('5 students in the "mastered" band') is read as the bare word (check copy only)
+_QUOTED_BAND = re.compile(r"[\"'\u2018\u2019\u201c\u201d]\s*(mastered|near|not\s+yet)\s*[\"'\u2018\u2019\u201c\u201d]", _I)
+# ... and the band word before its count, fixed forms only, with nothing but an optional "on <code>" between them
+# (python review F3: free text there tied a later count of another band or the class size to the band):
+# "in the near band on X there are 7 students", "the mastered band on X has 18 students", "near band on X: 5 students"
+# groups: band, code (optional), count
+_GROUP = r"\s+(?:band|range|group|zone|level|category)\b(?:\s+(?:on|for|of)\s+(" + CODE.pattern + r"))?"
+_BAND_FIRST_COUNT = [re.compile(p, _I) for p in (
+    r"\b(mastered|near|not\s+yet)" + _GROUP + r"\s*,?\s+(?:now\s+|still\s+|currently\s+)?(?:there\s+(?:are|is|were|was)|"
+    r"are|is|were|was|has|had|holds|contains|includes|shows|counts)\s+(\d+)\s+students?\b",
+    r"\b(mastered|near|not\s+yet)" + _GROUP + r"\s*:\s*(\d+)\s+students?\b",
+)]
+# falsification F4: "most / few students <band>" must fit the named standard's band counts; most = more than half,
+# few = less than half. Only with a band word: "most students struggle with X" stays unchecked (owner, F4-a)
+# a code inside the quantifier check copy, where its dots are "_" (S_ID_B_6, 6_1_12_GEOGI_12_A)
+_CODE_SLOT = r"\w*_\w*\d\w*"
+_QUANTIFIER = re.compile(r"\b(most(?:\s+of\s+the)?|the\s+majority\s+of(?:\s+the)?|a\s+majority\s+of(?:\s+the)?|"
+                         r"(?:nearly|almost|virtually)\s+all(?:\s+the)?|(?:only\s+)?a\s+few|few|very\s+few|"
+                         r"a\s+minority\s+of(?:\s+the)?|hardly\s+any)(?:\s+(?:\d+\s+)?students\b|(?=\s+(?:on|in|for)\s+" + _CODE_SLOT + r"))"
+                         r"([^.;,]{0,40}?)"
+                         r"\b(near\s+or\s+(?:mastered|mastery)|mastered\s+or\s+near|not\s+yet|near|mastered|mastering|mastery|master)\b", _I)
 _COMPARATIVE = re.compile(r"\b(above|below|over|under|more than|less than|higher than|lower than|at least|at most|"
                           r"close to|about|nearly|almost|around|roughly|approximately)\s+" + _PCT, _I)
 # direction CLAIMS only: past or perfect verbs, "up/down N points", "a drop"; not advice ("needs to improve") or
@@ -154,10 +176,118 @@ def _band_count(sentence: str, rows: Sequence[StudentRow], all_rows: Sequence[St
     counted = [r for r in scope if any(role.startswith("band_count:") for roles in r.roles.values() for role in roles)]
     if not counted:
         return None
-    for m in _BAND_COUNT.finditer(sentence):
-        if f"band_count:{m.group(2).lower()}" not in _roles(counted, m.group(1)):
-            return f"band count does not match: {m.group(1)} {m.group(2)}"
+    text = _QUOTED_BAND.sub(r"\1", sentence)
+    pairs = [(m.group(1), m.group(2), counted) for m in _BAND_COUNT.finditer(text)]
+    for pattern in _BAND_FIRST_COUNT:
+        for m in pattern.finditer(text):
+            # "the near band on A.REI.B.3 ...": the count must be that standard's, not any counted row's (review F3)
+            named = [r for r in all_rows if m.group(2) in _standard_of(r)] if m.group(2) else counted
+            pairs.append((m.group(3), m.group(1), named or counted))
+    for number, band, scope_rows in pairs:
+        band = " ".join(band.lower().split())
+        if f"band_count:{band}" not in _roles(scope_rows, number):
+            return f"band count does not match: {number} {band}"
     return None
+
+
+_RELATIVE = re.compile(r"\s*(?:who|that|which|whose)\b", _I)
+_Q_NEGATION = re.compile(r"\b(?:not(?!\s+yet)|\w+n't|lacks?|lacking|without|no\s+longer|never|fail(?:s|ed|ing)?\s+to|"
+                         r"unable\s+to)\b", _I)
+# what may stand next to one negation for "did not reach mastery" to be read as near + not yet; any other word
+# ("did not struggle with ... mastery", "not only") leaves the sentence unread (python + rag review of decision 2)
+_NEG_MASTERY_WORDS = frozenset(["have", "has", "had", "did", "do", "does", "are", "were", "is", "was", "can", "could", "be", "been", "still", "yet", "fully", "reach", "reached", "achieve", "achieved", "attain", "attained", "meet", "met", "show", "shown", "demonstrate", "demonstrated", "at", "of", "on", "in", "for", "the", "any", "to"])
+_CODE_LIST_ONLY = re.compile(r"\[\d+(?:\s*,\s*\d+)*\]|\b(?:and|or)\b|[\s,.;:()]", _I)
+_EXCLUDED = re.compile(r"\b(?:unlike|except(?:\s+for)?|other\s+than|apart\s+from|besides)\s+" + CODE.pattern, _I)
+# "..., but most on A.REI.B.3 did not [3].": a quantifier with only a negated auxiliary, read with the band before it
+_REFS_TEXT = r"\[\d+(?:\s*,\s*\d+)*\]"
+_SLOT_REFS = _CODE_SLOT + r"(?:\s*" + _REFS_TEXT + r")*"
+_ELLIPSIS = re.compile(r"\s*(?:most|the\s+majority)\s+(?:students\s+)?(?:on|in|for|with)\s+" + _SLOT_REFS
+                       + r"(?:(?:\s*,\s*|\s+and\s+)" + _SLOT_REFS + r")*\s+(?:did|do|does|have|has|had)(?:\s+not|n't)"
+                       r"(?:\s+(?:yet\s+)?(?:mastered|master|reached\s+mastery|reach\s+mastery)(?:\s+it)?)?\s*"
+                       r"(?:" + _REFS_TEXT + r"\s*)*[.,]?\s*$", _I)
+_NEAR_MASTERY = re.compile(r"\b(?:close\s+to|approaching|working\s+towards?|almost\s+at|nearing)\s*$", _I)
+
+
+def _band_counts(row: StudentRow) -> dict[str, int]:
+    return {role.split(":", 1)[1]: int(n) for n, roles in row.roles.items() for role in roles
+            if role.startswith("band_count:") and n.isdigit()}
+
+
+def _parts(text: str) -> list[tuple[int, int]]:
+    """Spans of the clauses of a sentence for the quantifier scope (owner decision 3). A part that holds nothing but codes,
+    citations and punctuation ("..., and A.SSE.A.1 [8]") belongs to the part before it (planner review: not
+    _value_clauses, whose list rule would join "..., while A.REI.B.3 needs work" to the claim before it)."""
+    spans: list[tuple[int, int]] = []
+    start = 0
+    for m in [*_CLAUSE.finditer(text), None]:
+        end = m.start() if m else len(text)
+        piece = text[start:end]
+        if spans and not _CODE_LIST_ONLY.sub("", CODE.sub("", piece)).strip():
+            spans[-1] = (spans[-1][0], end)
+        else:
+            spans.append((start, end))
+        start = m.end() if m else len(text)
+    return spans
+
+
+def _scope_codes(sentence: str, start: int, end: int) -> set[str]:
+    """The codes a claim in sentence[start:end] is about: not those after "unlike / except / other than" (planner)."""
+    part = _EXCLUDED.sub(" ", sentence[start:end])
+    return set(CODE.findall(part))
+
+
+def _quantifier(sentence: str, rows: Sequence[StudentRow], all_rows: Sequence[StudentRow]) -> str | None:
+    # a code between quantifier and band ("most students on A.REI.B.3 have mastered it") must not end the gap at its
+    # dots (rag review of F4); the codes themselves are read from the original sentence (same positions)
+    text = CODE.sub(lambda c: c.group(0).replace(".", "_"), sentence)
+    spans = _parts(sentence)      # same positions as text
+    last_band: tuple[str, ...] | None = None
+    for start, end in spans:
+        claims_here: list[Quantified] = []
+        for m in _QUANTIFIER.finditer(text, start, end):
+            word, between = m.group(1).lower(), m.group(2).lower()
+            if _RELATIVE.match(between):             # "most students who ...": a relative clause, not a share claim
+                continue
+            band = _band_of(m.group(3).lower(), between)
+            if band is not None:
+                many = not any(w in word for w in ("few", "minority", "hardly"))
+                claims_here.append(Quantified(m.group(0).strip(), band, many))
+                last_band = band
+        # "..., but most on A.REI.B.3 did not": the band of the claim before it, negated (rag review example)
+        e = _ELLIPSIS.match(text, start, end)
+        if e and last_band == ("mastered",):
+            claims_here.append(Quantified(e.group(0).strip(), ("near", "not yet"), True))
+        if not claims_here:
+            continue
+        codes = _scope_codes(sentence, start, end)
+        scope = [r for r in all_rows if codes & _code_of(r)] if codes else _named_scope(_EXCLUDED.sub(" ", sentence),
+                                                                                        rows, all_rows)
+        counted = [c for c in map(_band_counts, scope) if c]
+        for said, band, many in claims_here:
+            # owner decision 3 (b), 2026-12-05: true for EVERY standard the clause names, not just one
+            if not all((sum(c.get(b, 0) for b in band) * 2 > sum(c.values())) == many for c in counted):
+                return f"quantifier does not fit the band counts: {said}"
+    return None
+
+
+def _band_of(word: str, between: str) -> tuple[str, ...] | None:
+    """The bands a quantifier claim counts, or None when it is not read. Only the matched band word decides (a band
+    word inside a "who were near" clause does not); "close to / working toward mastery" is near. A negated mastery
+    word ("did not reach mastery", "have not mastered", "lack mastery") counts near + not yet (owner decision 2,
+    2026-12-05); a negated near or not yet ("not near mastery") stays unread."""
+    negations = _Q_NEGATION.findall(between)
+    negated = bool(negations)
+    if " or " in word:                           # "near or mastered": both bands
+        return None if negated else ("near", "mastered")
+    if word.startswith("not"):
+        return None if negated else ("not yet",)
+    if word == "near" or _NEAR_MASTERY.search(between):
+        return None if negated else ("near",)
+    if not negated:
+        return ("mastered",)
+    rest = _Q_NEGATION.sub(" ", between).split()
+    plain = all(w in _NEG_MASTERY_WORDS or ("_" in w and any(c.isdigit() for c in w)) for w in rest)  # S_ID_B_6
+    return ("near", "not yet") if len(negations) == 1 and plain else None
 
 
 def _comparative(sentence: str, thresholds: set[str]) -> str | None:
@@ -165,6 +295,12 @@ def _comparative(sentence: str, thresholds: set[str]) -> str | None:
         if m.group(2) not in thresholds:    # "below the 80.0% line" restates the band rule
             return f"comparative before a copied number: {m.group(1)} {m.group(2)}"
     return None
+
+
+class Quantified(NamedTuple):
+    said: str                      # as written
+    bands: tuple[str, ...]         # the bands counted
+    many: bool                     # "most" (True) or "few" (False)
 
 
 class Anchor(NamedTuple):
@@ -184,6 +320,7 @@ class Claim(NamedTuple):
 class Anchors(NamedTuple):
     patterns: list[tuple[str, re.Pattern[str]]]
     names: dict[str, str]          # alias as written (lower case) -> snapshot name
+    snap: str = ""                 # regex group matching any alias ("" when the rows have no snapshots)
 
 
 def _anchor_patterns(all_rows: Sequence[StudentRow]) -> Anchors:
@@ -208,7 +345,7 @@ def _anchor_patterns(all_rows: Sequence[StudentRow]) -> Anchors:
         ("pair", re.compile(rf"\b(?:between|from)\s+{the}{snap}\s+(?:and|to)\s+{the}{snap}", _I)),
         ("since", re.compile(rf"\b(?:since|after|from)\s+{the}{snap}", _I)),
         ("at", re.compile(rf"\b(?:at|by|in|during)\s+{the}{snap}", _I)),
-    ], names)
+    ], names, snap)
 
 
 def _anchors(clause: str, anchors: Anchors) -> list[tuple[int, Anchor]]:
@@ -326,6 +463,9 @@ def _direction(sentence: str, trends: dict[str, list[StudentRow]], removed: Sequ
 
 
 _REFS = re.compile(r"\[(\d+(?:\s*,\s*\d+)*)\]")
+_EARLIER_NOTE = re.compile(r"(" + CODE.pattern + r") is the earlier code of (" + CODE.pattern + r")")
+_ASIDE = re.compile(r"\bearlier\s+code\s+of\s+(?:the\s+standard\s+)?$", _I)
+_REF_GROUP = re.compile(r"(?:\[\d+(?:\s*,\s*\d+)*\]\s*)+")
 _ROW_NUMBER = re.compile(r"(?<![\w.])(\d+(?:\.\d+)?%)|(?<![\w.])(\d+(?:\.\d+)?)\s+points\b", _I)
 
 
@@ -335,6 +475,11 @@ def _standard_of(row: StudentRow) -> set[str]:
     return tags or _code_of(row)
 
 
+# a number written before its code: the last word before the code, and words that end the number's claim
+_BAND_PAREN = re.compile(r"\(\s*(?:mastered|near|not\s+yet)\s*\)", _I)
+_FILLER = frozenset({"the", "standard", "code"})
+_LEADS = frozenset({"on", "for", "in", "across", "mastered", "mastering"})
+_JOINS = frozenset({"and", "or", "but", "while", "whereas", "than", "versus", "vs", "against", "compared"})
 _ENDS_IN_CODE = re.compile(CODE.pattern + r"(?:\s*\([^)]*\))?[\s,]*$")
 
 
@@ -352,34 +497,362 @@ def _value_clauses(sentence: str) -> list[str]:
     return [*out, carry] if carry else out
 
 
+def _number_unit(clause: str, end: int, codes: list[tuple[int, str]]) -> int | None:
+    """The unit of a number written before its code ("42.9% on F.BF.B.3", "95.8% of students mastered F.LE.A.1"): up
+    to four plain words, no "and / but / than", the last a lead-in word. None: the number belongs to the unit it is in."""
+    for i, (start, _) in enumerate(codes):
+        if start >= end:
+            # "33.3% (not yet) on the standard F.IF.C.7.B": a band in brackets and "the standard" do not count
+            words = _BAND_PAREN.sub(" ", clause[end:start]).split()
+            while words and words[-1].lower() in _FILLER:
+                words.pop()
+            if (0 < len(words) <= 4 and all(w.isalpha() for w in words) and words[-1].lower() in _LEADS
+                    and not any(w.lower() in _JOINS for w in words)):
+                return i
+            return None
+    return None
+
+
+def _units(clause: str, codes: list[tuple[int, str]], thresholds: set[str],
+           by_ref: dict[int, StudentRow]) -> tuple[dict[int, list[str]], dict[int, list[set[str]]]] | None:
+    """Numbers and single-standard citations per unit (index into `codes`), or None when the clause cannot be read
+    that way (owner F2-a: it keeps the any-code rule): a code with no number and no citation of its own (a list,
+    "respectively", an aside such as "A.REI.3, the earlier code of A.REI.B.3, ..."), or two numbers before the
+    first code ("from 89.6% to 93.8% across F.IF.B.4 and F.LE.A.1")."""
+    def unit_at(pos: int) -> int:
+        return max((i for i, (s, _) in enumerate(codes) if s <= pos), default=0)
+
+    numbers: dict[int, list[str]] = {}
+    cites: dict[int, list[set[str]]] = {}
+    used: set[int] = set()
+    groups = list(_REF_GROUP.finditer(clause))      # "[3][8]" and "[3, 8]" are one group
+    before_first = 0
+    for m in _ROW_NUMBER.finditer(clause):
+        number = m.group(1) or m.group(2)
+        if number in thresholds:
+            continue
+        before_first += m.start() < codes[0][0]
+        unit = _number_unit(clause, m.end(), codes)
+        if unit is None:
+            unit = unit_at(m.start())
+            # "... F.IF.C.7.B [2] and 42.9% xx F.BF.B.3 [4]": a number after its unit's citation with another code
+            # still to come may be that code's; do not guess (rag review), keep the any-code rule
+            later = [s for s, _ in codes if s > m.end()]
+            if later and any(codes[unit][0] < g.start() < m.start() for g in groups) \
+                    and not any(m.end() < g.start() < later[0] for g in groups):
+                return None
+        numbers.setdefault(unit, []).append(number)
+        used.add(unit)
+    for m in groups:
+        unit = unit_at(m.start())
+        used.add(unit)
+        standards = [_standard_of(r) for n in re.findall(r"\d+", m.group(0)) if (r := by_ref.get(int(n))) and _standard_of(r)]
+        # "A.REI.B.3 (87.7%) trails F.LE.A.1 (93.8%) [3][8]": a group citing rows of several standards is not tied to
+        # one unit (planner review); the subject row has no standard and may be cited anywhere
+        if standards and len(set().union(*standards)) == 1:
+            cites.setdefault(unit, []).append(standards[0])
+    # a code named again later ("..., for S.ID.B.6") is not a list item: it is read with its first unit (S2 rerun)
+    if before_first > 1 or {codes[i][1] for i in used} != {c for _, c in codes}:
+        return None
+    # "A.REI.B.3 [3] and S.ID.B.6 [2] are at 87.7% and 78.3%": a code with no number while another has several is a
+    # list (python review)
+    if len(codes) > 1 and any(len(v) > 1 for v in numbers.values()) and len(numbers) < len({c for _, c in codes}):
+        return None
+    return numbers, cites
+
+
+def _earlier_codes(notes: Sequence[str]) -> dict[str, set[str]]:
+    """Code -> codes of the same standard, from the code-written note "A.REI.3 is the earlier code of A.REI.B.3"."""
+    same: dict[str, set[str]] = {}
+    for note in notes:
+        for m in _EARLIER_NOTE.finditer(note):
+            same.setdefault(m.group(1), set()).add(m.group(2))
+            same.setdefault(m.group(2), set()).add(m.group(1))
+    return same
+
+
+# "It/Its/This standard ..." continues the previous sentence's codes; "It is hard to say ..." is about nothing (python
+# review round 2)
+_OPENER = re.compile(r"^\W*(?:it(?!\s+(?:is|was|seems|appears|may|might|would|could|can)\s+(?:hard|difficult|important|"
+                     r"clear|unclear|worth|likely|unlikely|possible|notable|useful|helpful)\b)|its|this\s+standard|"
+                     r"that\s+standard|the\s+same\s+standard|(?:her|his|their)\s+score)\b", _I)
+# "Reteach A.REI.B.3 [4]. The class average score is 78.3% [2].": a standard's value with no code is about the code
+# just named (rag review round 2)
+_STD_VALUE = re.compile(r"\b(?:class\s+average|average\s+score|the\s+average|an\s+average)\b", _I)
+# "It is higher than the next standard, which has 78.3% [2]": a comparison may cite another standard (python review)
+_OTHER = re.compile(r"\b(?:than|compared|next|other|another|versus|vs|whereas|neighbou?r)\b", _I)
+
+
+def _last_codes(sentence: str, removed: Sequence[str]) -> set[str]:
+    """The codes of the last clause of a sentence that names any: what "Its ..." in the next sentence is about."""
+    for text in removed:
+        sentence = sentence.replace(text, " ")
+    for clause in reversed(_value_clauses(sentence)):
+        if codes := set(CODE.findall(clause)):
+            return codes
+    return set()
+
+
+def _carried(clause: str, named: set[str], all_rows: Sequence[StudentRow], by_ref: dict[int, StudentRow],
+             thresholds: set[str], same: dict[str, set[str]]) -> str | None:
+    """A clause with no code of its own is about the codes named just before it (live find, class reteach
+    2026-12-05: "Reteach A.REI.B.3 [4], and the class average score of 78.3% [2] ..." took S.ID.B.6's number). A row
+    cited there must be of those standards (or of none, such as the subject row); its numbers must be theirs or in a
+    cited row of no standard."""
+    if _OTHER.search(clause):
+        return None
+    widened = named.union(*(same.get(c, set()) for c in named))
+    cited = [by_ref[n] for m in _REFS.finditer(clause) for n in map(int, m.group(1).split(",")) if n in by_ref]
+    for r in cited:
+        if (std := _standard_of(r)) and not std & widened:
+            return (f"citation of another standard: [{r.ref}] is {', '.join(sorted(std))}, "
+                    f"cited about {', '.join(sorted(named))}")
+    rows = [r for r in all_rows if widened & _standard_of(r)] + [r for r in cited if not _standard_of(r)]
+    for m in _ROW_NUMBER.finditer(clause):
+        number = m.group(1) or m.group(2)
+        if number not in thresholds and rows and not any(number in r.roles or number in r.bands for r in rows):
+            return f"number of another standard: {number} said about {', '.join(sorted(named))}"
+    return None
+
+
 def _attribution(sentence: str, all_rows: Sequence[StudentRow], thresholds: set[str],
-                 removed: Sequence[str]) -> str | None:
+                 removed: Sequence[str], same: dict[str, set[str]] | None = None,
+                 carried: set[str] | frozenset[str] = frozenset()) -> str | None:
     """A score, share or change in points must belong to a standard the clause names, and a cited question row must
     be tagged with one (rag review round 2,
-    HIGH 1: "F.BF.B.3 has a latest score of 33.3% [2]" took F.IF.C.7.B's number)."""
+    HIGH 1: "F.BF.B.3 has a latest score of 33.3% [2]" took F.IF.C.7.B's number).
+
+    Falsification F2 (owner 2026-12-05): in a clause that reads as units (a code, then its own numbers and citations),
+    a number must be that unit's standard's and a citation must point at a row of that standard. Otherwise
+    (owner F2-a) any standard the clause names will do, as before."""
     for text in removed:                       # copied descriptions may hold digits
         sentence = sentence.replace(text, " ")
+    same = same or {}
     by_ref = {r.ref: r for r in all_rows}
+    before: set[str] = set(carried)          # "Its class average ..." continues the previous sentence's codes
     for clause in _value_clauses(sentence):
         codes = [(m.start(), m.group(0)) for m in CODE.finditer(clause)]
-        if not codes:
+        # ", and Algebra 2 Quiz 2 (Unit 2), question 1 [5]": a list tail with no code of its own is about the codes of
+        # the clause before it, for the question check (S2 rerun)
+        named = {c for _, c in codes} or before
+        before = named
+        if not named:
             continue
-        named = {c for _, c in codes}
         for m in _REFS.finditer(clause):
             for n in (int(x) for x in m.group(1).split(",")):
                 row = by_ref.get(n)
-                if row is not None and row.kind == "question" and not _standard_of(row) & named:
+                # a question of the earlier code belongs to the new code too (C3 rerun, class reteach run 7); only for
+                # questions: numbers stay strict per code
+                widened = named.union(*(same.get(c, set()) for c in named))
+                if row is not None and row.kind == "question" and not _standard_of(row) & widened:
                     return f"question of another standard: [{n}] is tagged {', '.join(sorted(_standard_of(row)))}"
+        if not codes:
+            if problem := _carried(clause, named, all_rows, by_ref, thresholds, same):
+                return problem
+            continue
+        # "A.REI.3, the earlier code of A.REI.B.3, has 70.8%": the aside's code is not a unit of its own (S2 rerun)
+        codes = [c for c in codes if not _ASIDE.search(clause, 0, c[0])]
+        units = _units(clause, codes, thresholds, by_ref) if codes else None
+        if units is not None:
+            numbers, cites = units
+            for i, (_, code) in enumerate(codes):
+                for std in cites.get(i, []):
+                    if code not in std:
+                        return f"citation of another standard: {code} cites a line of {', '.join(sorted(std))}"
+                rows = [r for r in all_rows if code in _standard_of(r)]
+                for number in numbers.get(i, []):
+                    if rows and not any(number in r.roles or number in r.bands for r in rows):
+                        return f"number of another standard: {number} next to {code}"
+            continue
         for m in _ROW_NUMBER.finditer(clause):
             number = m.group(1) or m.group(2)
             if number in thresholds:
                 continue
-            # any standard the clause names: pairing each number with the nearest code wrongly refused true lists
-            # ("..., respectively"), ranges ("from 87.7% to 93.8%") and asides ("A.REI.3, the earlier code of
-            # A.REI.B.3, has 70.8%"); a number swapped between two standards of one clause is not caught
+            # list-shaped clause (owner F2-a): any standard the clause names; pairing each number with the nearest
+            # code wrongly refused true lists ("..., respectively"), ranges and asides
             rows = [r for r in all_rows if named & _standard_of(r)]
             if rows and not any(number in r.roles or number in r.bands for r in rows):
                 return f"number of another standard: {number} next to {', '.join(sorted(named))}"
+    return None
+
+
+# --- Falsification F5 (R6, R7): "m of n" and "from X to Y" -------------------------------------------------------
+_NOT_PEOPLE = (r"(?:questions?|items?|points?|standards?|codes?|quiz(?:zes)?|tests?|assessments?|answers?|classes|"
+               r"sections?|snapshots?|marking|units?|lessons?)\b")
+# "18 of 24." ends a sentence: only a decimal point continues a number (rag review)
+_M_OF_N = re.compile(r"(?<![\w.%\-])(\d+)\s+(?:out\s+)?of\s+(?:the\s+|all\s+(?:the\s+)?|these\s+|its\s+)?(\d+)"
+                     r"(?!\.\d|[\w%\-])(?!\s+" + _NOT_PEOPLE + ")", _I)
+_ANSWERS = re.compile(r"^(\d+) full, (\d+) partial, (\d+) wrong, (\d+) no response of (\d+)$")
+_ANSWER_KINDS = ("full", "partial", "wrong", "no response")
+# what a pair counts, read from the words right after it ("18 of 24 students mastered it", "5 of 23 not yet")
+_PAIR_TAIL = re.compile(r"[^,;.\[]{0,60}", _I)
+_PAIR_WORDS = [
+    (re.compile(r"\bat\s+least\s+partial", _I), frozenset({"full", "partial"})),
+    (re.compile(r"\b(?:near\s+or\s+(?:mastered|mastery)|mastered\s+or\s+near)\b", _I), frozenset({"near", "mastered"})),
+    (re.compile(r"\bnot\s+yet\b", _I), frozenset({"not yet"})),
+    (re.compile(r"\bnear(?:\s+mastery)?\b", _I), frozenset({"near"})),
+    (re.compile(r"\b(?:not|never)\s+(?:\w+\s+)?(?:mastered|mastering|master)\b|\bn't\s+(?:\w+\s+)?(?:mastered|master)\b",
+                _I), frozenset({"near", "not yet"})),          # owner decision 2: not mastered = near + not yet
+    (re.compile(r"\b(?:mastered|mastering|mastery)\b", _I), frozenset({"mastered"})),
+    (re.compile(r"\b(?:fully\s+right|full\s+credit|full\s+marks|fully\s+correct)\b", _I), frozenset({"full"})),
+    (re.compile(r"\bpartial(?:ly)?\b", _I), frozenset({"partial"})),
+    (re.compile(r"\b(?:wrong|incorrect)\b", _I), frozenset({"wrong"})),
+    (re.compile(r"\b(?:no\s+response|did\s+not\s+(?:answer|respond)|left\s+it\s+blank)\b", _I), frozenset({"no response"})),
+]
+_PCT_ONE = r"(\d+(?:\.\d+)?%)"
+_LATEST = re.compile(r"\s+(?:currently|now|today)\b", _I)
+_RANGE = re.compile(r"\b(?:rang(?:e|es|ed|ing)|across|spans?|spanning|varies|vary|varying|respectively)\b", _I)
+
+
+class Counted(NamedTuple):
+    parts: dict[str, int]          # band or answer kind -> count
+    n: int                         # the students counted
+
+
+def _counted(row: StudentRow) -> list[Counted]:
+    """The "m of n" groups a row states: its band counts of the students scored, a question's answer counts."""
+    out: list[Counted] = []
+    if counts := _band_counts(row):
+        n = next((int(k) for k, roles in row.roles.items() if "student_count" in roles and k.isdigit()),
+                 sum(counts.values()))
+        out.append(Counted(counts, n))
+    for fact in row.facts:
+        if m := _ANSWERS.match(fact):
+            *parts, n = (int(x) for x in m.groups())
+            out.append(Counted(dict(zip(_ANSWER_KINDS, parts, strict=True)), n))
+    return out
+
+
+def _pair_kinds(tail: str) -> frozenset[str]:
+    """The bands or answer kinds the words after a pair name (first match wins); empty = not said."""
+    for pattern, kinds in _PAIR_WORDS:
+        if pattern.search(tail):
+            return kinds
+    return frozenset()
+
+
+def _pair_fits(said: tuple[int, int], kinds: frozenset[str], group: Counted) -> bool:
+    m, n = said
+    if n != group.n:
+        return False
+    if kinds & group.parts.keys():               # "5 of 24 students mastered": exactly the named bands
+        return sum(group.parts.get(k, 0) for k in kinds) == m
+    if kinds:                                    # band words next to a question row (or the reverse): not this group
+        return False
+    # no band word: any one count or a sum of some counts, or all of them ("24 of 24 students were scored")
+    parts = list(group.parts.values())
+    sums = {sum(p for i, p in enumerate(parts) if mask >> i & 1) for mask in range(1, (1 << len(parts)) - 1)}
+    return m in sums or m == n
+
+
+def _rows_near(clause: str, pos: int, end: int, all_rows: Sequence[StudentRow],
+               by_ref: dict[int, StudentRow]) -> list[StudentRow] | None:
+    """The rows a value at clause[pos:end] is about: the code it leads into ("21 of 24 students mastered F.IF.B.4"),
+    else the nearest code before it, else the first code after it, else the rows cited in the clause. None: the
+    codes since the previous value are a list ("F.LE.A.4 [5] and F.IF.C.7.B [2] rose from ..."), so do not guess."""
+    codes = [(m.start(), m.group(0)) for m in CODE.finditer(clause) if not _ASIDE.search(clause, 0, m.start())]
+    unit = _number_unit(clause, end, codes)
+    before = [c for s, c in codes if s < pos]
+    after = [c for s, c in codes if s >= end]
+    if unit is None and before:
+        last_value = max((m.end() for m in _THRESHOLD.finditer(clause, 0, pos)), default=0)
+        if len({c for s, c in codes if last_value <= s < pos}) > 1:
+            return None
+    code = codes[unit][1] if unit is not None else before[-1] if before else after[0] if after else None
+    if code is not None:
+        return [r for r in all_rows if code in _standard_of(r)]
+    return [by_ref[n] for m in _REFS.finditer(clause) for n in map(int, m.group(1).split(",")) if n in by_ref]
+
+
+def _pair(clause: str, all_rows: Sequence[StudentRow], by_ref: dict[int, StudentRow]) -> str | None:
+    for m in _M_OF_N.finditer(clause):
+        rows = _rows_near(clause, m.start(), m.end(), all_rows, by_ref) or []
+        groups = [g for r in rows for g in _counted(r)]
+        said = (int(m.group(1)), int(m.group(2)))
+        tail = _PAIR_TAIL.match(clause, m.end())
+        kinds = _pair_kinds(tail.group(0) if tail else "")
+        if groups and not any(_pair_fits(said, kinds, g) for g in groups):
+            return f"count pair does not match: {m.group(0).strip()}" + (f" {' or '.join(sorted(kinds))}" if kinds else "")
+    return None
+
+
+class PathItem(NamedTuple):
+    names: frozenset[str]          # snapshot names written for this score (two that differ never fit)
+    score: str
+    latest: bool = False           # "currently" / "now": the last point
+
+
+def _point_is(row: StudentRow, j: int, item: PathItem) -> bool:
+    p = row.points[j]
+    return (p.score == item.score and (not item.names or item.names == {p.name})
+            and (not item.latest or j == len(row.points) - 1))
+
+
+def _fits(items: list[PathItem], row: StudentRow) -> bool:
+    """The written items are the row's points in time order (a written snapshot name must match too)."""
+    i = 0
+    for item in items:
+        while i < len(row.points) and not _point_is(row, i, item):
+            i += 1
+        if i == len(row.points):
+            return False
+        i += 1
+    return True
+
+
+@lru_cache(maxsize=8)
+def _path_patterns(snap: str) -> tuple[re.Pattern[str], re.Pattern[str], re.Pattern[str]]:
+    """from-to, arrow chain and chain item patterns for the snapshot aliases `snap` (compiled once per data set)."""
+    the = r"(?:the\s+)?"
+    date = r"(?:\s*\(\s*" + snap + r"\s*\))?"          # "MP2 (2027-01-29)": the date names the snapshot too
+    at = rf"(?:\s+(?:at|in|by|during|on)\s+{the}{snap}{date})?"
+    pre = rf"(?:{snap}{date}\s+)?"
+    from_to = re.compile(rf"\bfrom\s+{pre}{_PCT_ONE}{at}\s+(?:(?:back|up|down)\s+)?to\s+{pre}{_PCT_ONE}{at}", _I)
+    chain = re.compile(rf"{pre}{_PCT_ONE}(?:\s*(?:->|→|=>)\s*{pre}{_PCT_ONE})+", _I)
+    item = re.compile(rf"{pre}{_PCT_ONE}", _I)
+    return from_to, chain, item
+
+
+def _paths(clause: str, anchors: Anchors) -> list[tuple[int, int, list[PathItem]]]:
+    """Each "from X (at MP1) to Y (in Current)" and "(MP1) X -> (MP2) Y -> ..." in a clause: (start, end, items)."""
+    def names(*aliases: str | None) -> frozenset[str]:
+        return frozenset(anchors.names[" ".join(a.lower().split())] for a in aliases if a)
+
+    from_to, chain, item = _path_patterns(anchors.snap)
+    out = []
+    for m in from_to.finditer(clause):
+        g = m.groups()                          # pre name, pre date, X, at name, at date, ... Y ...
+        first = PathItem(names(*g[0:2], *g[3:5]), g[2])
+        second = PathItem(names(*g[5:7], *g[8:10]), g[7], bool(_LATEST.match(clause, m.end())))
+        out.append((m.start(), m.end(), [first, second]))
+    for m in chain.finditer(clause):
+        out.append((m.start(), m.end(), [PathItem(names(i.group(1), i.group(2)), i.group(3))
+                                         for i in item.finditer(m.group(0))]))
+    return out
+
+
+def _path(clause: str, all_rows: Sequence[StudentRow], by_ref: dict[int, StudentRow], anchors: Anchors) -> str | None:
+    if not anchors.snap or _RANGE.search(clause):
+        return None     # no trend rows; "range from 20.0% to 54.5% across ...", "... respectively" are not one path
+    for start, end, items in _paths(clause, anchors):
+        rows = [r for r in _rows_near(clause, start, end, all_rows, by_ref) or [] if len(r.points) > 1]
+        if rows and not any(_fits(items, r) for r in rows):
+            recorded = "; ".join(" -> ".join(f"{p.name} {p.score}" for p in r.points) for r in rows)
+            return f"path does not match the trend: {clause[start:end].strip()} (recorded {recorded})"
+    return None
+
+
+def _pairs_and_paths(sentence: str, all_rows: Sequence[StudentRow], removed: Sequence[str],
+                     anchors: Anchors) -> str | None:
+    """F5: an "m of n" must be a pair the named standard's row states (the bands it names, when it names any), and
+    "from X to Y" / "X -> Y" next to one standard must be two of that row's points in time order. A value with no
+    row to compare with, or after a list of codes, is not checked."""
+    for text in removed:                       # copied descriptions may hold digits and arrows
+        sentence = sentence.replace(text, " ")
+    by_ref = {r.ref: r for r in all_rows}
+    for clause in _value_clauses(sentence):
+        if problem := _pair(clause, all_rows, by_ref) or _path(clause, all_rows, by_ref, anchors):
+            return problem
     return None
 
 
@@ -396,9 +869,16 @@ def check(all_rows: Sequence[StudentRow], sentences: Sequence[tuple[str, Sequenc
     titles = sorted({r.title.split(" — ", 1)[1] for r in all_rows if " — " in r.title}, key=len, reverse=True)
     removed = [*titles, *sorted({n for r in all_rows for n in r.notes}, key=len, reverse=True)]
     anchors = _anchor_patterns(all_rows)
+    same = _earlier_codes(notes)
+    last: set[str] = set()
     for sentence, rows in sentences:
-        problem = (_attribution(sentence, all_rows, thresholds, removed) or _share(sentence, rows, all_rows, thresholds) or _band_word(sentence, all_rows)
-                   or _band_count(sentence, rows, all_rows) or _comparative(sentence, thresholds)
+        carried = last if _OPENER.match(sentence) or _STD_VALUE.search(sentence) else set()
+        last = _last_codes(sentence, removed) or carried
+        problem = (_attribution(sentence, all_rows, thresholds, removed, same, carried)
+                   or _pairs_and_paths(sentence, all_rows, removed, anchors)
+                   or _share(sentence, rows, all_rows, thresholds) or _band_word(sentence, all_rows)
+                   or _band_count(sentence, rows, all_rows) or _quantifier(sentence, rows, all_rows)
+                   or _comparative(sentence, thresholds)
                    or _direction(sentence, trends, removed, anchors))
         if problem:
             return problem
