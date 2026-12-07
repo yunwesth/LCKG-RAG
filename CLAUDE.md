@@ -77,6 +77,8 @@ Last cleaned 2026-12-06. Everything older is in `docs/claude-md-journal-archive-
 
 ### Session history (newest first)
 Short milestones only. Full text of every older entry: `docs/claude-md-journal-archive-2026-12-06.md`; details: `docs/progress.md`.
+#### 2026-12-07
+- Spark test as one clone-ready guide: `docs/spark-test/README.md` (+ `c3_candidate.py` with repo-relative paths, `candidate_system.txt`, `candidate_a_tail.txt`); not committed yet.
 #### 2026-12-06
 - Demo video plan (about 28 s clip: one prompt -> answer + pie chart): `docs/presentation/nvai-student-graph-demo-video-plan-2026-12-06.md`, nothing recorded; waits for 5 owner decisions (first: the built pie is class-level, a student question gets no chart).
 - Whole-system Archify diagram (Korean, KG path + student path + charts, current state): `docs/archify-diagrams/system-overview.html` (+ `.candidate.json`); automated gates passed, checked in headless Chrome. Old `framework-overview.html` (12-04) left as is.
