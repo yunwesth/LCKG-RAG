@@ -4,14 +4,20 @@ NVAI talks to Ollama by default. Since `feat/model-backend` it can also talk to 
 (`/v1/chat/completions`, `/v1/embeddings`, `/v1/models`), which is what vLLM serves. Nothing in the code changes:
 only `.env`. Plan and decisions: `docs/vllm-switch-plan.md`.
 
-Status (2026-12-06): the client is unit-tested and was checked against Ollama's own `/v1` endpoint on the Mac.
-It has **not** been run against a real vLLM server yet (plan checks V4 and V5).
+Status (2026-12-06): the client is unit-tested, was checked against Ollama's own `/v1` endpoint on the Mac, and
+connects to a real vLLM server (v0.20.1, model `qwen3.6-35b-a3b`): a fresh clone answers with `.env` changes only.
+The quality checks in section 5 do **not** pass for that model yet (gate 50/51, C3 fails), so it is not the
+default and the branch is not merged. Results: `docs/vllm-switch-plan.md`, sections 11 and 12.
 
 ## 1. What you need
 
 - A running vLLM server and the name it serves the model under (`--served-model-name`).
 - A way to reach it from the machine that runs NVAI: the same machine, the same network, or an SSH tunnel.
 - Neo4j, the student database and an embedding model as before. Embeddings can stay on Ollama.
+
+A fresh clone: `make setup` builds `.venv` with every dependency group (`dev`, `orchestrator`, `students`) and
+copies `.env.example` to `.env`; `make test` must pass before anything else. Neo4j's data, the student database
+and `.env` are not in git.
 
 ## 2. Reach the server (SSH tunnel example)
 

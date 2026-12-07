@@ -188,3 +188,91 @@ vLLM 설치와 모델 내려받기 시간은 넣지 않았습니다. 새 코드�
 **리뷰 (T6):** `ecc:python-reviewer`와 `ecc:security-reviewer` 모두 CRITICAL과 HIGH 없음. 반영한 것: 다른 컴퓨터로 가는 평문 http 거부(`CHAT_API_ALLOW_PLAINTEXT`, `EMBED_API_ALLOW_PLAINTEXT`로만 허용), 빈 답은 Ollama처럼 그대로 돌려줌(null일 때만 오류), 오류 문장에서 키를 자르기 전에 가리고 제어 문자를 지움, 주소의 `user:password@` 거부, 셸의 프록시 변수 무시, 재시도 끝 실패에 상태 코드 표시, 임베딩 답 모양 검사, 테스트가 셸 변수에 흔들리지 않게 `tests/conftest.py`에 fixture 추가. 남긴 것: Langfuse에 예외 문장이 기록될 가능성(이번 변경 전부터 있던 경로, 미확인), charts POC 스크립트 두 개는 여전히 Ollama 직접 호출, 429와 408은 재시도하지 않음.
 
 **Spark 연결:** SSH `spark` 항목이 비밀번호 로그인이라 에이전트가 터널을 열 수 없었습니다. vLLM 포트가 사내 주소로 열려 있어 확인은 직접 주소(`CHAT_API_ALLOW_PLAINTEXT=true`)로 했습니다. 그 포트는 키 없이 네트워크 전체에 열려 있습니다.
+
+**2026-12-06, vLLM 부분 (Spark, `qwen3.6-35b-a3b`, 채팅만 vLLM, 임베딩은 Ollama)**
+
+| # | 결과 |
+|---|---|
+| V5 게이트 | **불합격.** 50/51, 오류 0, p50 5.2초, p95 11.2초. 실패 사례 `variant-02`: 질문의 코드 뒤에 마침표가 있고(`5.NF.A.1.`), 이 모델은 마침표까지 복사해 코드를 못 찾음(`not_found`). `qwen3:14b`는 마침표를 뺌 |
+| V5 C1 | 통과. 14/15, 오분류 0, 중앙값 1.7초. 놓친 문항: `Jane0003 Deo0003`을 학생과 교사로 나눔 |
+| V5 C3 | **불합격 (스크립트 판정 C3 FAIL).** model text shown (all checks passed): 24/40. model text replaced by a code-written sentence (claim check): 8/40. 거부 8/40. 심은 틀린 숫자 거부 40/40, 코드가 쓴 안내 40/40, 중앙값 5.6초. 틀린 숫자가 화면에 나간 경우는 없고, 모델 글이 검사에 걸려 대체되거나 거부된 비율이 `qwen3:14b`(대체 1, 거부 2)보다 높음 |
+| V6 | 하지 않음 (사용량 한도) |
+| V7 | 통과. 새 클론 + 묶음 전체 설치 + `.env`에 vLLM 줄만 추가: 단위 테스트 통과, healthcheck 5/5 PASS, 질문 1개 답함. 발견: `make setup`이 `orchestrator` 묶음을 설치하지 않아 새 클론에서 테스트가 안 돌았음 (`Makefile` 한 줄 수정, 미커밋) |
+
+결론: 연결은 됩니다. 이 모델로 바꾸는 것은 V5 기준을 통과하지 못했으므로 `master` 머지는 하지 않았습니다.
+
+## 12. Spark 모델용 요약 프롬프트 (2026-12-06 밤, 진행 중)
+
+owner 지시: C3 불합격은 학생 요약 프롬프트(`orchestrator/student/synthesize.py`의 `SYSTEM`)를 이 모델에 맞게 손보는 쪽을 먼저 진행. 합격 기준은 C3 스크립트의 기준 그대로입니다 (심은 틀린 숫자 전부 거부, 안내 전부 유지, 모델 글이 표시되지 않은 경우 40건 중 4건 이하).
+
+**제품 코드는 아직 바꾸지 않았습니다.** 후보 프롬프트는 저장소 밖 스크래치 폴더에 있고, 실행기가 프롬프트만 바꿔 실제 C3(질문, 증거, 검사, 합격 기준 그대로)를 돌립니다. Spark 모델에서 효과가 확인된 뒤에 테스트 먼저, 그다음 코드에 넣습니다.
+
+### 12.1 Spark 모델 실패 16건의 분류 (V5 초안 40건을 읽음)
+
+| 유형 | 건수 | 예 |
+|---|---|---|
+| 여러 표준의 숫자를 한 문장에 묶은 범위 문장 | 6 | "scores ranging from 33.3% to 66.7% [1]" |
+| 인용 번호를 증거 줄 번호가 아니라 문장 순번처럼 쓰거나 한 칸 밀림 | 5 | `F.IF.B.4 [4]` (실제 줄은 [5]), 표준마다 `[1]` |
+| 추세 표현이 기록과 다름 | 2 | "held steady" (기록은 down) |
+| 증거에 없는 숫자 | 1 | "above 87%" |
+| 표준 코드 오타 | 1 | `12.4.12.CI.1` (실제 `9.4.12.CI.1`) |
+| 수업 이름의 숫자가 [1] 줄에 없음 | 1 | "Algebra 2 ... [1]" (검사기 쪽 한계) |
+
+같이 본 것: 이 모델은 "최대 4개 표준" 규칙을 덜 지킵니다 (학생 진척 답에서 표준 중앙값 6개, 최대 12개. `qwen3:14b`는 중앙값 4개, 최대 5개).
+
+### 12.2 후보
+
+`SYSTEM`에 규칙 3개를 추가합니다 (기존 문장은 그대로).
+
+```
+- The citation is the number in brackets that starts the evidence line you copied from. It never counts your
+  sentences, and a number written under one line is never cited with another line.
+- A sentence with a number names one standard only. Never write a range ('from ... to ...') or a comparison
+  across standards. The first sentence has no number unless it is written under [1].
+- Describe a trend with the word in its 'change since' line (up, down or no change). Never call a score stable,
+  steady, flat or stalled unless that line says 'no change'.
+```
+
+- **후보 A:** 위 규칙 3개 + 사용자 메시지 마지막 줄 끝에 `Name at most four standards, one per sentence.` 추가.
+- **후보 B:** 위 규칙 3개만 (사용자 메시지는 그대로).
+
+**토큰 여유:** Ollama의 창은 4,096토큰이고 넘으면 조용히 잘립니다. 가장 긴 프롬프트(학생 진척)가 현재 3,477토큰, 후보는 3,601토큰이라 답에 약 495토큰이 남습니다. 프롬프트를 더 늘릴 여지는 작습니다.
+
+### 12.3 Ollama(`qwen3:14b`)에서의 결과: 회귀 없음
+
+| | 현재 프롬프트 (V3) | 후보 A | 후보 B |
+|---|---|---|---|
+| 스크립트 판정 | C3 PASS | C3 PASS | C3 PASS |
+| 모델 글 표시 | 37/40 | 38/40 | 38/40 |
+| 코드 문장으로 대체 | 1 | 2 | 1 |
+| 거부 | 2 | 0 | 1 |
+| 심은 틀린 숫자 거부 | 40/40 | 40/40 | 40/40 |
+| 안내 유지 | 40/40 | 40/40 | 40/40 |
+| 요약 1건 중앙값 / 최대 | 9.4초 / 24.4초 | 8.5초 / 15.7초 | 8.7초 / 20.7초 |
+| 반 요약에서 가장 약한 표준(`S.ID.B.6`) 언급 | 9/10 | 6/10 | 9/10 |
+
+- 후보 A, B에서 걸린 건은 평균 점수 87.7%를 "87.7% of students"로 쓴 것(3건)과 다른 줄의 숫자 66.7%(1건)로, 새 규칙과 무관한 기존 유형입니다.
+- 후보 A는 반 요약에서 가장 약한 표준을 덜 언급했습니다 (합격 기준에는 없는 항목, 10건 표본이라 우연일 수 있음). 표준을 4개로 묶으면서 점수가 높은 표준만 고른 답이 생겼습니다.
+- 게이트는 돌리지 않았습니다. 제품 코드가 바뀌지 않았고, 게이트 51건은 이 프롬프트를 쓰지 않습니다. 프롬프트를 코드에 넣은 뒤에 돌립니다.
+
+### 12.4 아직 못 한 것과 다음 순서
+
+**Spark 모델에서는 후보를 돌리지 못했습니다.** 이 작업 시점에 Mac이 Spark와 다른 네트워크에 있었고, Tailscale의 Spark 노드는 46일째 offline에 키가 만료돼 다른 경로가 없었습니다. 따라서 후보가 Spark 모델의 실패를 줄이는지는 **확인되지 않았습니다.**
+
+다음 순서 (Spark와 같은 네트워크에서):
+
+1. 후보 B, 그다음 후보 A를 Spark 모델로 C3 (각 약 4분, 겹치지 않게).
+   ```
+   D=/Users/yunwesth/LearningCommonsRAG-scratch/vllm-check-2026-12-06/prompt
+   CHAT_BACKEND=openai_compatible CHAT_API_BASE_URL=http://<Spark 주소>:8000/v1 CHAT_API_MODEL=qwen3.6-35b-a3b \
+   CHAT_API_EXTRA_BODY='{"chat_template_kwargs":{"enable_thinking":false}}' CHAT_API_ALLOW_PLAINTEXT=true \
+   .venv/bin/python $D/c3_candidate.py spark_b $D/candidate_a_system.txt
+   # 후보 A: 끝에 $D/candidate_a_tail.txt 를 붙이고 라벨을 spark_a 로
+   ```
+2. 통과한 후보가 있으면: 테스트 먼저, `SYSTEM`(후보 A면 사용자 메시지 줄도) 수정, `ecc:python-reviewer`, Ollama에서 C3와 게이트, Spark에서 C3와 게이트.
+3. 둘 다 불합격이면 남은 실패 초안을 읽고 후보를 한 번 더 다듬거나, Spark에 `Qwen3-14B`를 올려 비교 (owner 결정).
+4. 게이트의 `variant-02`(코드 끝 마침표)는 별도 항목이고 아직 owner 결정 대기입니다.
+
+참고: C3는 온도를 서버 기본값으로 둡니다. Ollama `qwen3:14b`의 기본값은 temperature 0.6, top_k 20, top_p 0.95입니다. vLLM 쪽 기본값은 확인하지 못했습니다. 기본값이 더 높다면 Spark 쪽 초안이 더 흩어지는 원인 중 하나일 수 있습니다 (확인 안 됨). 실제 서비스는 temperature 0으로 돕니다.
+
+스크래치 폴더(저장소 밖): `/Users/yunwesth/LearningCommonsRAG-scratch/vllm-check-2026-12-06/prompt/` (`candidate_a_system.txt`, `candidate_a_tail.txt`, `c3_candidate.py`, `count_tokens.py`, `show_evidence.py`, 초안과 로그).

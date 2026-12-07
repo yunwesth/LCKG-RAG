@@ -3,7 +3,7 @@ PY = .venv/bin/python
 .PHONY: setup up down test health lint
 setup:
 	python3.12 -m venv .venv
-	$(PY) -m pip install -q -e ".[dev]"
+	$(PY) -m pip install -q -e ".[dev,orchestrator,students]"
 	@test -f .env || (cp .env.example .env && echo "created .env from .env.example; edit passwords")
 
 up:
