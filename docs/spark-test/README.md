@@ -24,8 +24,7 @@ Mac의 Ollama(`qwen3:14b`)에서는 둘 다 통과했습니다. **Spark 모델�
 ## 0. 준비물
 
 - Spark에 SSH 접속 가능, Spark 안에서 vLLM이 떠 있음 (`curl http://localhost:8000/v1/models`에 `qwen3.6-35b-a3b`가 보여야 함).
-- Spark에 `git`, `python3.11+`, `make`, `docker`. (`docker`는 학생 데이터베이스용입니다. 없으면 맨 아래 "Mac에서 실행하는 방법"을 보세요.)
-- 이 폴더가 GitHub에 올라가 있어야 합니다 (맨 아래 "올리기 전 확인").
+- Spark에 `git`, `python3.12`, `make`, `docker`. (`docker`는 학생 데이터베이스용입니다. 없으면 맨 아래 "Mac에서 실행하는 방법"을 보세요.)
 
 ## 1. 클론과 설치
 
@@ -40,12 +39,7 @@ make test                                   # 통과해야 다음으로 (단위 
 
 ## 2. 학생 데이터베이스 (합성 데이터)
 
-C3는 학생 Postgres(합성 데이터, 개인정보 없음)를 읽습니다. `demo-synthetic-database/`는 git에 없으므로 Mac에서 복사합니다
-(14 MB, Mac에서 실행):
-
-```bash
-rsync -a --exclude 'stack/.data' ~/LearningCommonsRAG/demo-synthetic-database/ spark:~/LearningCommonsRAG/demo-synthetic-database/
-```
+C3는 학생 Postgres(합성 데이터, 개인정보 없음)를 읽습니다. `demo-synthetic-database/`가 이제 git에 있으므로 클론에 이미 들어 있습니다.
 
 Spark에서 Postgres를 띄우고 채웁니다 (비밀번호는 임의로 정하세요. 합성 데이터라 민감하지 않습니다):
 
@@ -167,10 +161,9 @@ ssh -N -L 8001:localhost:8000 spark
 그 뒤 5번의 명령을 Mac의 `~/LearningCommonsRAG`에서 그대로 실행합니다 (`.env`의 나머지 줄은 이미 맞게 되어 있습니다).
 시험 중에는 Mac의 Ollama로 다른 일을 하지 마세요.
 
-## 올리기 전 확인
+## 전체 시스템을 LAN으로 여는 방법
 
-이 폴더(`docs/spark-test/`)는 만든 직후에는 **커밋되지 않았습니다.** Spark에서 클론하려면 먼저 커밋하고 푸시해야 합니다.
-푸시되기 전에 클론하면 이 파일들이 없습니다.
+모델 시험이 아니라 전체 시스템(Neo4j, 채팅 화면 포함)을 서버에 올리는 절차는 `docs/lan-deploy.md`에 있습니다.
 
 ## 참고: 별도로 남은 항목
 

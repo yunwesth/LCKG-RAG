@@ -3,6 +3,7 @@
 NVAI talks to Ollama by default. Since `feat/model-backend` it can also talk to a server with the OpenAI HTTP API
 (`/v1/chat/completions`, `/v1/embeddings`, `/v1/models`), which is what vLLM serves. Nothing in the code changes:
 only `.env`. Plan and decisions: `docs/vllm-switch-plan.md`.
+Running the whole system on another computer and opening it on a LAN: `docs/lan-deploy.md`.
 
 Status (2026-12-06): the client is unit-tested, was checked against Ollama's own `/v1` endpoint on the Mac, and
 connects to a real vLLM server (v0.20.1, model `qwen3.6-35b-a3b`): a fresh clone answers with `.env` changes only.

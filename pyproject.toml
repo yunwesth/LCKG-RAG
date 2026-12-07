@@ -19,7 +19,7 @@ dependencies = [
 orchestrator = ["fastapi>=0.111", "uvicorn>=0.30", "langgraph>=0.2", "langfuse>=2.0"]
 # Student analytics: read-only Postgres (synthetic nv-live) behind student_tools.PgReader
 students = ["psycopg[binary]>=3.2"]
-dev = ["pytest>=8", "ruff>=0.5"]
+dev = ["pytest>=8", "ruff>=0.5", "pyyaml>=6"]
 
 [tool.setuptools.packages.find]
 include = ["common*", "kg_tools*", "student_tools*", "orchestrator*", "ingest*", "evals*", "scripts*"]

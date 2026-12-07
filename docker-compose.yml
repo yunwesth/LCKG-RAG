@@ -33,7 +33,8 @@ services:
     image: ghcr.io/open-webui/open-webui:v0.13.4@sha256:d6c085678f7e3f474aa2a92ac9831cb68759dcfd951de250ebbb37dac5cd0255
     profiles: ["ui"]
     ports:
-      - "127.0.0.1:3000:8080"
+      # loopback unless .env sets WEBUI_BIND (e.g. 0.0.0.0 to open the chat page on a LAN, see docs/lan-deploy.md)
+      - "${WEBUI_BIND:-127.0.0.1}:${WEBUI_PORT:-3000}:8080"
     environment:
       OPENAI_API_BASE_URL: "http://host.docker.internal:8000/v1"
       # the orchestrator's key from .env (demo, owner 2026-12-04). Open WebUI saves connection settings in its own

@@ -78,6 +78,7 @@ Last cleaned 2026-12-06. Everything older is in `docs/claude-md-journal-archive-
 ### Session history (newest first)
 Short milestones only. Full text of every older entry: `docs/claude-md-journal-archive-2026-12-06.md`; details: `docs/progress.md`.
 #### 2026-12-07
+- LAN deploy guide `docs/lan-deploy.md` (what is in git, Neo4j dump by `scp`, student DB from `demo-synthetic-database/`, `.env` values); compose Open WebUI port now `${WEBUI_BIND:-127.0.0.1}:${WEBUI_PORT:-3000}` (test `tests/test_compose_binds.py`); only the 6 files the deploy needs from `demo-synthetic-database/` are tracked (schema, generator, checks, `stack/roles.sql`); its README, `DATA_SHAPE.md` and the rest of `stack/` stay untracked because they name internal repos/products (owner to decide). Admin account on a fresh Open WebUI volume NOT tested.
 - Spark test as one clone-ready guide: `docs/spark-test/README.md` (+ `c3_candidate.py` with repo-relative paths, `candidate_system.txt`, `candidate_a_tail.txt`); not committed yet.
 #### 2026-12-06
 - Demo video plan (about 28 s clip: one prompt -> answer + pie chart): `docs/presentation/nvai-student-graph-demo-video-plan-2026-12-06.md`, nothing recorded; waits for 5 owner decisions (first: the built pie is class-level, a student question gets no chart).
