@@ -1,7 +1,7 @@
 """Run against the real Neo4j (and Ollama for search). Deselected by `make test`: pytest -m live."""
 import pytest
 
-from common.settings import neo4j_settings, ollama_settings
+from common.settings import neo4j_settings
 from kg_tools.neo4j_client import Neo4jReader
 from kg_tools.tools import KGTools
 
@@ -17,9 +17,9 @@ def reader():
 
 @pytest.fixture(scope="module")
 def tools(reader):
-    from common.ollama_client import OllamaClient
+    from common.model_clients import build_embedder
 
-    return KGTools(reader, OllamaClient(ollama_settings()))
+    return KGTools(reader, build_embedder())
 
 
 @pytest.fixture(scope="module")

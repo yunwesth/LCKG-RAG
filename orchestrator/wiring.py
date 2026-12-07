@@ -1,15 +1,15 @@
-"""Builds the real pipeline from configuration. The only place that names concrete clients."""
+"""Builds the real pipeline from configuration. The only place that names concrete clients.
+The model clients are the exception: `common.model_clients` picks them from `.env` (Ollama or vLLM)."""
 from __future__ import annotations
 
 from common.errors import ConfigError
 from common.memory import build_turn_memory
-from common.ollama_client import OllamaClient
+from common.model_clients import build_chat_model, build_embedder, chat_model_name
 from common.settings import (
     StudentDbSettings,
     langfuse_settings,
     memory_settings,
     neo4j_settings,
-    ollama_settings,
     orchestrator_settings,
     student_db_settings,
 )
@@ -40,7 +40,9 @@ def _student_tools(settings: StudentDbSettings):
 
 
 def build_pipeline() -> Pipeline:
-    llm = OllamaClient(ollama_settings())
+    # the chat model and the embedder may be two servers (vLLM serves one model per server)
+    chat = build_chat_model()
+    embedder = build_embedder()
     reader = Neo4jReader(neo4j_settings())
     checks = [reader.ping]
     # student data only when switched on in .env; otherwise student questions get "not connected"
@@ -49,9 +51,9 @@ def build_pipeline() -> Pipeline:
     if ping is not None:
         checks.append(ping)
     orch = orchestrator_settings()
-    return Pipeline(llm, KGTools(reader, llm), timeout_s=orch.total_timeout_s,
-                    closers=(reader.close, llm.close), checks=checks, tracer=build_tracer(),
-                    model_name=ollama_settings().chat_model,
+    return Pipeline(chat, KGTools(reader, embedder), timeout_s=orch.total_timeout_s,
+                    closers=(reader.close, chat.close, embedder.close), checks=checks, tracer=build_tracer(),
+                    model_name=chat_model_name(),
                     memory=build_turn_memory(memory_settings()), memory_settings=memory_settings(),
                     student=student, student_rules=StudentRules.from_settings(students),
                     chat_system=system_prompt(orch.assistant_name, orch.assistant_maker),

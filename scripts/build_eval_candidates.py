@@ -13,7 +13,7 @@ import re
 from pathlib import Path
 from typing import Any, Protocol
 
-from common.settings import neo4j_settings, ollama_settings
+from common.settings import neo4j_settings
 from evals.cases import EvalCase, write_cases
 from kg_tools.neo4j_client import Neo4jReader
 from kg_tools.tools import KGTools
@@ -178,11 +178,11 @@ def build_candidates(tools: Tools, pairs: list[tuple[str, str]], multi: list[tup
 
 
 def main() -> int:
-    from common.ollama_client import (
-        OllamaClient,  # tools need an embedder only for search, which is not used here
+    from common.model_clients import (
+        build_embedder,  # tools need an embedder only for search, which is not used here
     )
 
-    llm = OllamaClient(ollama_settings())
+    llm = build_embedder()
     reader = Neo4jReader(neo4j_settings())
     try:
         pairs = [(r["code"], r["jurisdiction"]) for r in reader.read(PAIRS_QUERY).rows]

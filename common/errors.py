@@ -14,7 +14,8 @@ class UnsafeQuery(RagError):
 
 
 class LLMUnavailable(RagError):
-    """Ollama could not be reached after retries."""
+    """The model server (Ollama, or an OpenAI-compatible server such as vLLM) could not be reached after retries,
+    refused the request, or answered without text."""
 
 
 class ConfigError(RagError):

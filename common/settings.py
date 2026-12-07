@@ -5,10 +5,12 @@ do not depend on each other's config. Models are config, never hardcoded (master
 """
 from __future__ import annotations
 
+import json
 from functools import lru_cache
-from typing import Literal
+from typing import Any, Literal
+from urllib.parse import urlsplit
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _CONFIG = SettingsConfigDict(env_file=".env", extra="ignore", frozen=True)
@@ -41,6 +43,87 @@ class OllamaSettings(BaseSettings):
     think: bool | None = Field(None, validation_alias="OLLAMA_THINK")
     # 0 makes chat answers (nearly) repeatable, which the eval gate needs. Unset = model default.
     temperature: float | None = Field(None, ge=0, le=2, validation_alias="OLLAMA_TEMPERATURE")
+
+
+Backend = Literal["ollama", "openai_compatible"]
+# no "user:password@" part: it would be printed with the URL in error messages
+_HTTP_URL = r"^https?://[^/@\s]+(/\S*)?\z"
+_NO_SPACES = r"^\S+\z"
+_LOOPBACK = {"127.0.0.1", "localhost", "::1"}
+
+
+def _refuse_plain_http_to_another_machine(url: str, allowed: bool, flag: str) -> None:
+    """Questions and student records go to the model server. Over plain http to another machine anyone on the
+    network can read them, so that needs an explicit yes (like `scripts.serve` and a non-loopback bind)."""
+    parts = urlsplit(url)
+    if parts.scheme == "http" and parts.hostname not in _LOOPBACK and not allowed:
+        raise ValueError(f"{url} is plain http to another machine: use https, an SSH tunnel to localhost, "
+                         f"or set {flag}=true to accept unencrypted traffic")
+
+
+class ModelBackendSettings(BaseSettings):
+    """Which client talks to the chat model and which to the embedding model (docs/vllm-switch-plan.md).
+    `openai_compatible` is any server with the OpenAI HTTP API, such as vLLM. Ollama stays the default."""
+    model_config = _CONFIG
+
+    chat: Backend = Field("ollama", validation_alias="CHAT_BACKEND")
+    embed: Backend = Field("ollama", validation_alias="EMBED_BACKEND")
+
+
+class ChatApiSettings(BaseSettings):
+    """The chat model on an OpenAI-compatible server. Read only when CHAT_BACKEND=openai_compatible."""
+    model_config = _CONFIG
+
+    # the URL ends at the API root, e.g. http://localhost:8001/v1 (no code default: masterplan rule 5)
+    base_url: str = Field(..., pattern=_HTTP_URL, validation_alias="CHAT_API_BASE_URL")
+    api_key: SecretStr = Field(SecretStr(""), validation_alias="CHAT_API_KEY")
+    # the name the server lists, e.g. vLLM's --served-model-name
+    model: str = Field(..., pattern=_NO_SPACES, validation_alias="CHAT_API_MODEL")
+    timeout_s: float = Field(60.0, gt=0, validation_alias="CHAT_API_TIMEOUT_S")
+    max_retries: int = Field(3, ge=0, validation_alias="CHAT_API_MAX_RETRIES")
+    temperature: float | None = Field(None, ge=0, le=2, validation_alias="CHAT_API_TEMPERATURE")
+    # Server-specific request fields as one JSON object, e.g. how this server turns reasoning off. Kept as text
+    # so an empty value in `.env` means "none"; read it through `extra_body`.
+    extra_body_json: str = Field("", validation_alias="CHAT_API_EXTRA_BODY")
+    allow_plaintext: bool = Field(False, validation_alias="CHAT_API_ALLOW_PLAINTEXT")
+
+    @model_validator(mode="after")
+    def _no_silent_plain_http(self) -> ChatApiSettings:
+        _refuse_plain_http_to_another_machine(self.base_url, self.allow_plaintext, "CHAT_API_ALLOW_PLAINTEXT")
+        return self
+
+    @field_validator("extra_body_json")
+    @classmethod
+    def _extra_body_is_a_json_object(cls, value: str) -> str:
+        if value.strip():
+            try:
+                parsed = json.loads(value)
+            except ValueError as e:
+                raise ValueError("CHAT_API_EXTRA_BODY must be a JSON object") from e
+            if not isinstance(parsed, dict):
+                raise ValueError("CHAT_API_EXTRA_BODY must be a JSON object")
+        return value
+
+    @property
+    def extra_body(self) -> dict[str, Any]:
+        return json.loads(self.extra_body_json) if self.extra_body_json.strip() else {}
+
+
+class EmbedApiSettings(BaseSettings):
+    """The embedding model on an OpenAI-compatible server. Read only when EMBED_BACKEND=openai_compatible."""
+    model_config = _CONFIG
+
+    base_url: str = Field(..., pattern=_HTTP_URL, validation_alias="EMBED_API_BASE_URL")
+    api_key: SecretStr = Field(SecretStr(""), validation_alias="EMBED_API_KEY")
+    model: str = Field(..., pattern=_NO_SPACES, validation_alias="EMBED_API_MODEL")
+    timeout_s: float = Field(60.0, gt=0, validation_alias="EMBED_API_TIMEOUT_S")
+    max_retries: int = Field(3, ge=0, validation_alias="EMBED_API_MAX_RETRIES")
+    allow_plaintext: bool = Field(False, validation_alias="EMBED_API_ALLOW_PLAINTEXT")
+
+    @model_validator(mode="after")
+    def _no_silent_plain_http(self) -> EmbedApiSettings:
+        _refuse_plain_http_to_another_machine(self.base_url, self.allow_plaintext, "EMBED_API_ALLOW_PLAINTEXT")
+        return self
 
 
 class IngestSettings(BaseSettings):
@@ -152,6 +235,21 @@ def neo4j_settings() -> Neo4jSettings:
 @lru_cache
 def ollama_settings() -> OllamaSettings:
     return OllamaSettings()
+
+
+@lru_cache
+def model_backend_settings() -> ModelBackendSettings:
+    return ModelBackendSettings()
+
+
+@lru_cache
+def chat_api_settings() -> ChatApiSettings:
+    return ChatApiSettings()
+
+
+@lru_cache
+def embed_api_settings() -> EmbedApiSettings:
+    return EmbedApiSettings()
 
 
 @lru_cache

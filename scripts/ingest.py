@@ -13,8 +13,8 @@ import sys
 import time
 
 from common.errors import RagError
-from common.ollama_client import OllamaClient
-from common.settings import ingest_settings, neo4j_settings, ollama_settings
+from common.model_clients import build_embedder, embed_model_name
+from common.settings import ingest_settings, neo4j_settings
 from ingest.pipeline import run
 from ingest.store import Neo4jIngestStore
 from ingest.targets import targets_by_label
@@ -30,9 +30,11 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     targets = targets_by_label(args.label)
-    o, i = ollama_settings(), ingest_settings()
+    i = ingest_settings()
     store = Neo4jIngestStore(neo4j_settings())
-    embedder = OllamaClient(o)
+    # the embedder and its model name come from `.env` (EMBED_BACKEND: Ollama or an OpenAI-compatible server)
+    # the name first: if the settings are wrong it fails before a client is opened
+    embed_model, embedder = embed_model_name(), build_embedder()
     try:
         if args.indexes_only:
             store.ensure_jurisdiction_index()
@@ -44,7 +46,7 @@ def main(argv: list[str] | None = None) -> int:
             report = run(
                 store,
                 embedder,
-                model=o.embed_model,
+                model=embed_model,
                 targets=targets,
                 batch_size=i.batch_size,
                 max_chars=i.max_chars,
@@ -59,7 +61,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"model={report.model} dim={report.dimension} "
                   f"embedded={report.total_embedded} in {secs:.1f}s ({rate:.1f}/s)")
         # A sample run (--limit) is intentionally incomplete, so only enforce completeness otherwise.
-        result = validate(store, model=o.embed_model, targets=targets,
+        result = validate(store, model=embed_model, targets=targets,
                           expect_complete=args.limit is None)
         for label, (with_text, embedded) in result.per_label.items():
             print(f"  {label}: {embedded}/{with_text} embedded")

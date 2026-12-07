@@ -18,7 +18,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from common.ollama_client import OllamaClient  # noqa: E402
-from common.settings import StudentDbSettings, ollama_settings  # noqa: E402
+from common.openai_client import OpenAIChatClient  # noqa: E402
+from common.settings import (  # noqa: E402
+    StudentDbSettings,
+    chat_api_settings,
+    model_backend_settings,
+    ollama_settings,
+)
 from orchestrator.state import Intent, State, Status  # noqa: E402
 from orchestrator.student.evidence import render_evidence  # noqa: E402
 from orchestrator.student.fetch import BUILDERS  # noqa: E402
@@ -70,10 +76,17 @@ def plant(draft: str) -> str:
     return draft[:m.start()] + wrong + draft[m.end():]
 
 
+def varying_model():
+    """The chat model `.env` chose, at the model's default temperature (at temperature 0 the runs would be identical)."""
+    if model_backend_settings().chat == "openai_compatible":
+        return OpenAIChatClient(chat_api_settings().model_copy(update={"temperature": None}))
+    return OllamaClient(ollama_settings().model_copy(update={"temperature": None}))
+
+
 def main() -> int:
     s = StudentDbSettings()
     data, rules = StudentTools(PgReader(s)), StudentRules.from_settings(s)
-    model = OllamaClient(ollama_settings().model_copy(update={"temperature": None}))  # model default: runs vary
+    model = varying_model()
     synth = make_synthesize_student(model)
     ok, total, refused_reasons, planted_caught, notes_ok, times, log = 0, 0, [], 0, 0, [], []
     fallbacks = []   # claim check failed: model text replaced by a code-written sentence (owner decision (c))

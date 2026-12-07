@@ -11,8 +11,8 @@ import sys
 from collections.abc import Callable
 
 from common.errors import RagError
-from common.ollama_client import OllamaClient
-from common.settings import neo4j_settings, ollama_settings
+from common.model_clients import build_chat_model, build_embedder, chat_model_name, embed_model_name
+from common.settings import neo4j_settings
 from kg_tools.neo4j_client import Neo4jReader
 from kg_tools.schema import verify_schema
 
@@ -55,20 +55,26 @@ def check_read_only() -> str:
         reader.close()
 
 
-def check_ollama_models() -> str:
-    s = ollama_settings()
-    client = OllamaClient(s)
-    try:
-        missing = [m for m in (s.chat_model, s.embed_model) if not client.has_model(m)]
-        if missing:
-            raise RagError(f"not pulled: {', '.join(missing)} (run `ollama pull <tag>`)")
-        return f"chat={s.chat_model}, embed={s.embed_model} installed"
-    finally:
-        client.close()
+def check_models() -> str:
+    """Does each model server list the model `.env` names? Works for Ollama and for an OpenAI-compatible server."""
+    wanted = [("chat", build_chat_model, chat_model_name()), ("embed", build_embedder, embed_model_name())]
+    missing = []
+    # chat and embeddings may live on two servers, so each one is asked for its own model
+    for role, build, name in wanted:
+        client = build()
+        try:
+            if not client.has_model(name):
+                missing.append(f"{role}={name}")
+        finally:
+            client.close()
+    if missing:
+        raise RagError(f"not on the model server: {', '.join(missing)} "
+                       "(Ollama: run `ollama pull <tag>`; vLLM: use a name from --served-model-name)")
+    return ", ".join(f"{role}={name}" for role, _, name in wanted) + " available"
 
 
 def check_embedding_dimension() -> str:
-    client = OllamaClient(ollama_settings())
+    client = build_embedder()
     try:
         dim = len(client.embed(["healthcheck"])[0])
         return f"embedding dimension = {dim} (record this in Neo4j metadata in Phase 2)"
@@ -84,8 +90,8 @@ def main() -> int:
         ("neo4j connection", check_neo4j),
         ("neo4j read-only guard", check_read_only),
         ("kg schema", check_schema(args.deep)),
-        ("ollama models", check_ollama_models),
-        ("ollama embedding", check_embedding_dimension),
+        ("models", check_models),
+        ("embedding", check_embedding_dimension),
     ]
     failed = 0
     for name, fn in checks:

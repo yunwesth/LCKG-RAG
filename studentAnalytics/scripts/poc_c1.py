@@ -12,8 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from common.ollama_client import OllamaClient  # noqa: E402
-from common.settings import ollama_settings  # noqa: E402
+from common.model_clients import build_chat_model  # noqa: E402
 from orchestrator.state import STUDENT_INTENTS, State  # noqa: E402
 from orchestrator.understand import make_understand  # noqa: E402
 
@@ -57,7 +56,7 @@ def same(got, want):
 
 
 def main() -> int:
-    understand = make_understand(OllamaClient(ollama_settings()))
+    understand = make_understand(build_chat_model())  # the chat model `.env` chose (Ollama or vLLM)
     ok_student, rows, misroutes, times = 0, [], [], []
     # student questions: intent and every name field must match
     for text, intent, section, student, teacher in STUDENT:
